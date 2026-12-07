@@ -17,6 +17,7 @@ public class MerchantMapper {
                 .name(merchant.getName())
                 .categoryId(merchant.getCategory() != null ? merchant.getCategory().getId() : null)
                 .categoryName(merchant.getCategory() != null ? merchant.getCategory().getName() : null)
+                .defaultDescription(merchant.getDefaultDescription())
                 .build();
     }
 
@@ -27,6 +28,7 @@ public class MerchantMapper {
         return Merchant.builder()
                 .id(merchantDTO.getId())
                 .name(merchantDTO.getName())
+                .defaultDescription(merchantDTO.getDefaultDescription())
                 .category(null) // Category is set separately in the service
                 .build();
     }
