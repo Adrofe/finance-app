@@ -28,6 +28,11 @@ const toInputDate = (value?: string) => {
   return value.includes('T') ? value.slice(0, 10) : value;
 };
 
+const localToday = () => {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
 export function CreateTransactionModal({
   accessToken,
   onClose,
@@ -42,16 +47,18 @@ export function CreateTransactionModal({
 }: CreateTransactionModalProps) {
   // Form state
   const [isTransfer, setIsTransfer] = useState(false);
+  const [amountKind, setAmountKind] = useState<'expense' | 'income'>(initialValues?.amount != null && initialValues.amount > 0 ? 'income' : 'expense');
   const [sourceAccountId, setSourceAccountId] = useState<number | undefined>(initialValues?.sourceAccountId);
   const [destinationAccountId, setDestinationAccountId] = useState<number | undefined>(initialValues?.destinationAccountId);
-  const [amount, setAmount] = useState<string>(initialValues?.amount != null ? String(initialValues.amount) : '');
-  const [bookingDate, setBookingDate] = useState<string>(toInputDate(initialValues?.bookingDate) || new Date().toISOString().split('T')[0]);
+  const [amount, setAmount] = useState<string>(initialValues?.amount != null ? String(Math.abs(initialValues.amount)) : '');
+  const [bookingDate, setBookingDate] = useState<string>(toInputDate(initialValues?.bookingDate) || localToday());
   const valueDate = toInputDate(initialValues?.valueDate);
   const [description, setDescription] = useState<string>(initialValues?.description || '');
   const [categoryId, setCategoryId] = useState<number | undefined>(initialValues?.categoryId);
   const [merchantId, setMerchantId] = useState<number | undefined>(initialValues?.merchantId);
   const [statusId, setStatusId] = useState<number | undefined>();
   const [selectedTags, setSelectedTags] = useState<number[]>(initialValues?.tagIds || []);
+  const [showAdditional, setShowAdditional] = useState(Boolean(initialValues?.description || initialValues?.merchantId || initialValues?.tagIds?.length));
 
   // Catalogs
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -100,6 +107,7 @@ export function CreateTransactionModal({
   // Loading states
   const [loading, setLoading] = useState(false);
   const [catalogsLoading, setCatalogsLoading] = useState(true);
+  const [formError, setFormError] = useState('');
 
   // Load catalogs on mount
   useEffect(() => {
@@ -127,7 +135,8 @@ export function CreateTransactionModal({
         const bookedStatus = stats.find(s => s.code === 'BOOKED');
         if (bookedStatus) setStatusId(bookedStatus.id);
       }
-    }).finally(() => setCatalogsLoading(false));
+    }).catch(() => setFormError('No se pudieron cargar las cuentas y categorías. Cierra la ventana y vuelve a intentarlo.'))
+      .finally(() => setCatalogsLoading(false));
   }, [accessToken, initialValues?.statusId]);
 
   // Close dropdowns/picker on outside click
@@ -169,10 +178,33 @@ export function CreateTransactionModal({
     accountRef?.current?.querySelector('.ctm-account-results')?.scrollIntoView({ block: 'nearest' });
   }, [sourceAccountOpen, destinationAccountOpen, roundingAccountOpen]);
 
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (showCategoryPicker) setShowCategoryPicker(false);
+      else if (sourceAccountOpen || destinationAccountOpen || roundingAccountOpen || merchantOpen || tagOpen) {
+        setSourceAccountOpen(false);
+        setDestinationAccountOpen(false);
+        setRoundingAccountOpen(false);
+        setMerchantOpen(false);
+        setTagOpen(false);
+      } else if (!loading) onClose();
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [showCategoryPicker, sourceAccountOpen, destinationAccountOpen, roundingAccountOpen, merchantOpen, tagOpen, loading, onClose]);
+
   // Currency from source account
   const selectedSourceAccount = accounts.find(a => a.id === sourceAccountId);
   const selectedDestinationAccount = accounts.find(a => a.id === destinationAccountId);
-  const currency = selectedSourceAccount?.currency;
+  const currency = selectedSourceAccount?.currency || initialValues?.currency;
+  const transferCurrencyMismatch = Boolean(isTransfer && selectedSourceAccount?.currency && selectedDestinationAccount?.currency
+    && selectedSourceAccount.currency.toUpperCase() !== selectedDestinationAccount.currency.toUpperCase());
+  const roundingAccount = accounts.find(account => account.id === roundingAccountId);
+  const roundingRequired = !isTransfer && roundingEnabled && Number.isFinite(Number(amount)) && Number(amount) > 0
+    && Math.round((Math.ceil(Number(amount)) - Number(amount)) * 100) >= 1;
+  const roundingCurrencyMismatch = Boolean(roundingRequired && selectedSourceAccount?.currency && roundingAccount?.currency
+    && selectedSourceAccount.currency.toUpperCase() !== roundingAccount.currency.toUpperCase());
   const filterAccounts = (query: string, excludedId?: number) => {
     const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const search = normalize(query.trim());
@@ -295,15 +327,17 @@ export function CreateTransactionModal({
   // ── Submit ────────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sourceAccountId || !amount || !bookingDate) return;
-    if (isTransfer && (!destinationAccountId || destinationAccountId === sourceAccountId || !internalTransferCategory || Number(amount) <= 0)) return;
+    if (!sourceAccountId || !amount || !bookingDate || !Number.isFinite(Number(amount)) || Number(amount) <= 0) return;
+    if (isTransfer && (!destinationAccountId || destinationAccountId === sourceAccountId || !internalTransferCategory || transferCurrencyMismatch)) return;
+    if (roundingRequired && (!roundingAccountId || roundingCurrencyMismatch)) return;
 
     setLoading(true);
+    setFormError('');
     try {
-      const amountNum = isTransfer ? -Math.abs(parseFloat(amount)) : parseFloat(amount);
+      const amountNum = isTransfer || amountKind === 'expense' ? -Math.abs(parseFloat(amount)) : Math.abs(parseFloat(amount));
 
       let typeId: number | undefined;
-      if (sourceAccountId && destinationAccountId) {
+      if (isTransfer) {
         typeId = types.find(t => t.name.toLowerCase().includes('transfer'))?.id;
       } else if (amountNum > 0) {
         typeId = types.find(t => t.name.toLowerCase().includes('income') || t.name.toLowerCase().includes('ingreso'))?.id;
@@ -313,7 +347,7 @@ export function CreateTransactionModal({
 
       const transaction: CreateTransactionRequest = {
         sourceAccountId,
-        destinationAccountId,
+        destinationAccountId: isTransfer ? destinationAccountId : undefined,
         amount: amountNum,
         bookingDate: `${bookingDate}T00:00:00`,
         valueDate: `${(isTransfer ? bookingDate : valueDate || bookingDate)}T00:00:00`,
@@ -370,7 +404,7 @@ export function CreateTransactionModal({
       const message = axios.isAxiosError(error)
         ? (error.response?.data?.message || error.response?.data?.error || error.message)
         : 'Error desconocido';
-      alert(`Error al crear la transaccion: ${message}`);
+      setFormError(`No se pudo crear la transacción: ${message}`);
     } finally {
       setLoading(false);
     }
@@ -427,28 +461,33 @@ export function CreateTransactionModal({
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="transaction-modal-backdrop" onClick={onClose}>
-      <div className="transaction-modal" onClick={e => e.stopPropagation()}>
+    <div className="transaction-modal-backdrop" onClick={() => { if (!loading) onClose(); }}>
+      <div className="transaction-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-modal-title" onClick={e => e.stopPropagation()}>
         <div className="transaction-modal-header">
-          <h2>{title || '💳 Nueva Transacción'}</h2>
+          <h2 id="transaction-modal-title">{title || 'Nueva transacción'}</h2>
+          <button type="button" className="ctm-close" aria-label="Cerrar" onClick={onClose} disabled={loading}>×</button>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} onInvalidCapture={event => {
+          const invalidField = event.target as HTMLElement;
+          if (invalidField.closest('.ctm-additional-fields')) {
+            setShowAdditional(true);
+            requestAnimationFrame(() => invalidField.focus());
+          }
+        }}>
           <div className="transaction-modal-body">
-            {!hideDestinationAccount && (
               <div className="ctm-mode-switch" role="group" aria-label="Tipo de transacción">
-                <button type="button" className={!isTransfer ? 'active' : ''} aria-pressed={!isTransfer} onClick={() => setIsTransfer(false)}>Transacción</button>
-                <button type="button" className={isTransfer ? 'active' : ''} aria-pressed={isTransfer} onClick={() => {
+                <button type="button" className={!isTransfer && amountKind === 'expense' ? 'active' : ''} aria-pressed={!isTransfer && amountKind === 'expense'} disabled={lockAmount} onClick={() => { setIsTransfer(false); setAmountKind('expense'); }}>Gasto</button>
+                <button type="button" className={!isTransfer && amountKind === 'income' ? 'active' : ''} aria-pressed={!isTransfer && amountKind === 'income'} disabled={lockAmount} onClick={() => { setIsTransfer(false); setAmountKind('income'); }}>Ingreso</button>
+                {!hideDestinationAccount && <button type="button" className={isTransfer ? 'active' : ''} aria-pressed={isTransfer} disabled={lockAmount} onClick={() => {
                   setIsTransfer(true);
                   if (destinationAccountId === sourceAccountId) setDestinationAccountId(undefined);
-                  if (amount && Number(amount) < 0) setAmount(String(Math.abs(Number(amount))));
-                }}>Transferencia interna</button>
+                }}>Transferencia</button>}
               </div>
-            )}
             <div className="form-grid">
 
               {/* Accounts */}
-              <div className="form-group">
+              <div className="form-group ctm-source-field">
                 <label htmlFor="sourceAccount" className="form-label">
                   Cuenta Origen <span className="required">*</span>
                 </label>
@@ -497,8 +536,8 @@ export function CreateTransactionModal({
                 </div>
               </div>
 
-              {!hideDestinationAccount && (
-                <div className="form-group">
+              {isTransfer && !hideDestinationAccount && (
+                <div className="form-group ctm-destination-field">
                   <label htmlFor="destinationAccount" className="form-label">Cuenta Destino {isTransfer && <span className="required">*</span>}</label>
                   <div className="searchable-dropdown" ref={destinationAccountRef}>
                     <button
@@ -517,7 +556,7 @@ export function CreateTransactionModal({
                           </span>
                         </span>
                       ) : (
-                        <span className="category-trigger-placeholder">Sin cuenta destino</span>
+                        <span className="category-trigger-placeholder">Selecciona la cuenta destino</span>
                       )}
                       <span className="category-trigger-arrow">{destinationAccountOpen ? '▲' : '▼'}</span>
                     </button>
@@ -525,18 +564,7 @@ export function CreateTransactionModal({
                     {destinationAccountOpen && (
                       <div className="dropdown-results ctm-account-results">
                         <input className="ctm-account-search" type="search" placeholder="Buscar cuenta o banco..." aria-label="Buscar cuenta de destino" value={destinationAccountSearch} onChange={e => setDestinationAccountSearch(e.target.value)} autoFocus />
-                        {!isTransfer && !destinationAccountSearch && <button
-                          type="button"
-                          className={'dropdown-item' + (!destinationAccountId ? ' selected' : '')}
-                          onClick={() => { setDestinationAccountId(undefined); setDestinationAccountOpen(false); }}
-                        >
-                          <span className="account-logo">🏦</span>
-                          <span className="account-info">
-                            <span className="account-name">Sin cuenta destino</span>
-                            <span className="account-bank">Opcional</span>
-                          </span>
-                        </button>}
-                        {filterAccounts(destinationAccountSearch, isTransfer ? sourceAccountId : undefined).map(acc => (
+                        {filterAccounts(destinationAccountSearch, sourceAccountId).map(acc => (
                           <button
                             type="button"
                             key={acc.id}
@@ -550,7 +578,7 @@ export function CreateTransactionModal({
                             </span>
                           </button>
                         ))}
-                        {filterAccounts(destinationAccountSearch, isTransfer ? sourceAccountId : undefined).length === 0 && <div className="dropdown-no-results">No hay cuentas que coincidan</div>}
+                        {filterAccounts(destinationAccountSearch, sourceAccountId).length === 0 && <div className="dropdown-no-results">No hay cuentas que coincidan</div>}
                       </div>
                     )}
                   </div>
@@ -558,7 +586,7 @@ export function CreateTransactionModal({
               )}
 
               {/* Amount + Status */}
-              <div className="form-group">
+              <div className="form-group ctm-amount-field">
                 <label htmlFor="amount" className="form-label">
                   Cantidad <span className="required">*</span>
                 </label>
@@ -566,7 +594,8 @@ export function CreateTransactionModal({
                   id="amount"
                   type="number"
                   step="0.01"
-                  min={isTransfer ? '0.01' : undefined}
+                  min="0.01"
+                  inputMode="decimal"
                   className="form-input"
                   value={amount}
                   onChange={e => {
@@ -582,7 +611,7 @@ export function CreateTransactionModal({
               </div>
 
               {/* Dates */}
-              <div className="form-group">
+              <div className="form-group ctm-date-field">
                 <label htmlFor="bookingDate" className="form-label">
                   {isTransfer ? 'Fecha' : 'Fecha de Reserva'} <span className="required">*</span>
                 </label>
@@ -605,6 +634,8 @@ export function CreateTransactionModal({
                 <button
                   type="button"
                   className={'category-trigger' + (showCategoryPicker ? ' active' : '')}
+                  aria-label="Categoría"
+                  aria-expanded={showCategoryPicker}
                   onClick={() => { setShowCategoryPicker(v => !v); setCategorySearch(''); }}
                 >
                   {selectedCategory ? (
@@ -639,6 +670,7 @@ export function CreateTransactionModal({
                       <button
                         type="button"
                         className="category-picker-close"
+                        aria-label="Cerrar categorías"
                         onClick={() => setShowCategoryPicker(false)}
                       >
                         ×
@@ -660,12 +692,13 @@ export function CreateTransactionModal({
                     </div>
 
                     <div className="category-picker-list">
-                      <div
+                      <button
+                        type="button"
                         className={'category-none-item' + (!categoryId ? ' selected' : '')}
                         onClick={() => pickCategory(undefined)}
                       >
                         Sin categoría
-                      </div>
+                      </button>
 
                       <div className="category-picker-grid">
                         {filteredParents.map(parent => {
@@ -674,7 +707,8 @@ export function CreateTransactionModal({
                           const totalChildren = (childCategoriesMap[parent.id] || []).length;
                           return (
                             <div key={parent.id} className="category-group">
-                              <div
+                              <button
+                                type="button"
                                 className={'category-parent-row' + (categoryId === parent.id ? ' selected' : '')}
                                 onClick={() => pickCategory(parent.id)}
                               >
@@ -683,18 +717,19 @@ export function CreateTransactionModal({
                                 {totalChildren > 0 && (
                                   <span className="cat-count">{totalChildren}</span>
                                 )}
-                              </div>
+                              </button>
                               {children.map(child => {
                                 const cv = getCategoryVisual(child.code || child.name);
                                 return (
-                                  <div
+                                  <button
+                                    type="button"
                                     key={child.id}
                                     className={'category-child-row' + (categoryId === child.id ? ' selected' : '')}
                                     onClick={() => pickCategory(child.id)}
                                   >
                                     <span className="cat-emoji" style={{ color: cv.color, background: `${cv.color}22`, borderRadius: 4 }} aria-hidden="true">{cv.emoji}</span>
                                     <span className="cat-name">{child.name}</span>
-                                  </div>
+                                  </button>
                                 );
                               })}
                             </div>
@@ -712,9 +747,13 @@ export function CreateTransactionModal({
                 </div>
               )}
 
+              <button type="button" className="ctm-additional-toggle" aria-expanded={showAdditional} aria-controls="transaction-additional-fields" onClick={() => setShowAdditional(open => !open)}>
+                <span>Más detalles</span><span aria-hidden="true">{showAdditional ? '−' : '+'}</span>
+              </button>
+              <div id="transaction-additional-fields" className={`ctm-additional-fields${showAdditional ? ' is-open' : ''}`}>
               {/* Merchant live search */}
               <div className="form-group">
-                <label className="form-label">Comerciante</label>
+                <label htmlFor="transaction-merchant" className="form-label">Comerciante</label>
                 <div className="searchable-dropdown" ref={merchantRef}>
                   {selectedMerchant ? (
                     <div className="selected-chip">
@@ -723,6 +762,7 @@ export function CreateTransactionModal({
                       <button
                         type="button"
                         className="chip-clear"
+                        aria-label="Quitar comerciante"
                         onClick={() => setMerchantId(undefined)}
                       >
                         ×
@@ -730,6 +770,7 @@ export function CreateTransactionModal({
                     </div>
                   ) : (
                     <input
+                      id="transaction-merchant"
                       type="text"
                       className="form-input"
                       placeholder="Buscar comerciante..."
@@ -742,7 +783,8 @@ export function CreateTransactionModal({
                   {merchantOpen && !selectedMerchant && (
                     <div className="dropdown-results">
                       {filteredMerchants.slice(0, 25).map(m => (
-                        <div
+                        <button
+                          type="button"
                           key={m.id}
                           className="dropdown-item"
                           onMouseDown={e => e.preventDefault()}
@@ -750,18 +792,19 @@ export function CreateTransactionModal({
                         >
                           <span className="merchant-logo">{getMerchantLogo(m.name)}</span>
                           <span>{m.name}</span>
-                        </div>
+                        </button>
                       ))}
                       {merchantQuery.trim() && filteredMerchants.length === 0 && (
                         <>
                           <div className="dropdown-no-results">Sin resultados para "{merchantQuery}"</div>
-                          <div
+                          <button
+                            type="button"
                             className="dropdown-item create-new"
                             onMouseDown={e => e.preventDefault()}
                             onClick={() => handleCreateMerchant(merchantQuery.trim())}
                           >
                             ➕ Crear "{merchantQuery.trim()}"
-                          </div>
+                          </button>
                         </>
                       )}
                       {!merchantQuery.trim() && merchants.length === 0 && (
@@ -774,9 +817,10 @@ export function CreateTransactionModal({
 
               {/* Tags live search + multi-select */}
               <div className="form-group">
-                <label className="form-label">Etiquetas</label>
+                <label htmlFor="transaction-tags" className="form-label">Etiquetas</label>
                 <div className="searchable-dropdown" ref={tagRef}>
                   <input
+                    id="transaction-tags"
                     type="text"
                     className="form-input"
                     placeholder="Buscar o añadir etiquetas..."
@@ -788,27 +832,30 @@ export function CreateTransactionModal({
                   {tagOpen && (
                     <div className="dropdown-results">
                       {filteredTags.slice(0, 25).map(tag => (
-                        <div
+                        <button
+                          type="button"
                           key={tag.id}
                           className={'dropdown-item' + (selectedTags.includes(tag.id) ? ' selected' : '')}
+                          aria-pressed={selectedTags.includes(tag.id)}
                           onMouseDown={e => e.preventDefault()}
                           onClick={() => { toggleTag(tag.id); setTagQuery(''); }}
                         >
                           <span>🏷️</span>
                           <span>{tag.name}</span>
                           {selectedTags.includes(tag.id) && <span className="item-check">✓</span>}
-                        </div>
+                        </button>
                       ))}
                       {tagQuery.trim() && filteredTags.length === 0 && (
                         <>
                           <div className="dropdown-no-results">Sin resultados para "{tagQuery}"</div>
-                          <div
+                          <button
+                            type="button"
                             className="dropdown-item create-new"
                             onMouseDown={e => e.preventDefault()}
                             onClick={() => handleCreateTag(tagQuery.trim())}
                           >
                             ➕ Crear "{tagQuery.trim()}"
-                          </div>
+                          </button>
                         </>
                       )}
                       {!tagQuery.trim() && tags.length === 0 && (
@@ -823,10 +870,10 @@ export function CreateTransactionModal({
                     {selectedTags.map(tagId => {
                       const tag = tags.find(t => t.id === tagId);
                       return tag ? (
-                        <span key={tagId} className="tag-pill" onClick={() => toggleTag(tagId)}>
+                        <button type="button" key={tagId} className="tag-pill" aria-label={`Quitar etiqueta ${tag.name}`} onClick={() => toggleTag(tagId)}>
                           {tag.name}
                           <span className="tag-pill-remove">×</span>
-                        </span>
+                        </button>
                       ) : null;
                     })}
                   </div>
@@ -1006,9 +1053,14 @@ export function CreateTransactionModal({
               </div>
               </div>
 
+              </div>
               </>}
             </div>
             {isTransfer && !internalTransferCategory && <p className="ctm-error" role="alert">No se encuentra la categoría de transferencias internas.</p>}
+            {transferCurrencyMismatch && <p className="ctm-error" role="alert">Las cuentas tienen distintas divisas; la transferencia no convierte importes automáticamente.</p>}
+            {roundingRequired && !roundingAccountId && <p className="ctm-error" role="alert">Selecciona una cuenta para el redondeo en Más detalles.</p>}
+            {roundingCurrencyMismatch && <p className="ctm-error" role="alert">La cuenta de redondeo debe tener la misma divisa que la cuenta de origen.</p>}
+            {formError && <p className="ctm-error" role="alert">{formError}</p>}
           </div>
 
           <div className="modal-actions">
@@ -1018,7 +1070,7 @@ export function CreateTransactionModal({
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={loading || !sourceAccountId || !amount || !bookingDate || (isTransfer && (!destinationAccountId || destinationAccountId === sourceAccountId || !internalTransferCategory || Number(amount) <= 0))}
+              disabled={loading || !sourceAccountId || !amount || !bookingDate || !Number.isFinite(Number(amount)) || Number(amount) <= 0 || (isTransfer && (!destinationAccountId || destinationAccountId === sourceAccountId || !internalTransferCategory || transferCurrencyMismatch)) || (roundingRequired && (!roundingAccountId || roundingCurrencyMismatch))}
             >
               {loading && <span className="loading-spinner" />}
               {loading ? 'Creando...' : (isTransfer ? 'Crear transferencia' : submitLabel || 'Crear Transacción')}
