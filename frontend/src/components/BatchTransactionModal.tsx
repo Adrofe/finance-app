@@ -256,7 +256,11 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
     const cleanName = name.trim();
     if (!cleanName) return;
     try {
-      const created = await CatalogService.createMerchant(accessToken, cleanName);
+      const row = flexRows.find(item => item.id === openMerchRowId);
+      const created = await CatalogService.createMerchant(accessToken, cleanName, {
+        categoryId: row?.categoryId || undefined,
+        defaultDescription: row?.description.trim() || undefined,
+      });
       setMerchants(prev => [...prev, created]);
       if (openMerchRowId !== null) {
         updateFlexRow(openMerchRowId, { merchantId: created.id });
@@ -1110,7 +1114,16 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
               <div
                 key={m.id}
                 className={`btm-flex-dialog-item${activeFlexRowForMerch?.merchantId === m.id ? ' selected' : ''}`}
-                onClick={() => { updateFlexRow(openMerchRowId, { merchantId: m.id }); setOpenMerchRowId(null); setFlexMerchQuery(''); }}
+                onClick={() => {
+                  const row = flexRows.find(item => item.id === openMerchRowId);
+                  if (row) updateFlexRow(openMerchRowId, {
+                    merchantId: m.id,
+                    categoryId: row.categoryId === '' ? m.categoryId ?? '' : row.categoryId,
+                    description: row.description.trim() ? row.description : m.defaultDescription ?? '',
+                  });
+                  setOpenMerchRowId(null);
+                  setFlexMerchQuery('');
+                }}
               >
                 <span className="btm-merch-logo">{getMerchantLogo(m.name)}</span>
                 <span>{m.name}</span>
