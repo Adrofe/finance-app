@@ -21,7 +21,7 @@ export type Account = {
   isActive?: boolean | null;
 };
 export type Tag = { id: number; name: string; description?: string };
-export type Merchant = { id: number; name: string; description?: string };
+export type Merchant = { id: number; name: string; categoryId?: number | null; categoryName?: string | null; defaultDescription?: string | null };
 
 export class CatalogService {
   static async fetchStatuses(token: string): Promise<TransactionStatus[]> {
@@ -86,8 +86,8 @@ export class CatalogService {
     return res.data.data || [];
   }
 
-  static async createMerchant(token: string, name: string): Promise<Merchant> {
-    const res = await axios.post<ApiResponse<Merchant>>('/v1/api/merchants', { name }, {
+  static async createMerchant(token: string, name: string, defaults?: { categoryId?: number; defaultDescription?: string }): Promise<Merchant> {
+    const res = await axios.post<ApiResponse<Merchant>>('/v1/api/merchants', { name, ...defaults }, {
       headers: { Authorization: `Bearer ${token}` }
     });
     return res.data.data;

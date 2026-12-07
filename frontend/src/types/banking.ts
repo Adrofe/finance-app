@@ -57,6 +57,7 @@ export type Merchant = {
   name: string;
   categoryId: number | null;
   categoryName: string | null;
+  defaultDescription?: string | null;
 };
 
 export type Category = {
