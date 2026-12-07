@@ -99,6 +99,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
 }
+.ctm-merchant-draft { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; padding: 12px; border: 1px solid var(--line, #dce4e8); border-radius: 6px; background: #f7fafb; font-size: 13px; overflow-wrap: anywhere; }
+.ctm-merchant-draft label { display: grid; gap: 5px; font-weight: 600; }
+.ctm-merchant-draft-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.ctm-merchant-draft-actions .btn { padding: 8px 12px; }
 @media (min-width: 1200px) {
   .ctm-additional-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
