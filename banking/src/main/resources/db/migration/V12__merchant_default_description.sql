@@ -1,0 +1,1 @@
+ALTER TABLE banking.merchants ADD COLUMN default_description TEXT;

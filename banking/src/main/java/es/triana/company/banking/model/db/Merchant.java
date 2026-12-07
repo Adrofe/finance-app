@@ -35,6 +35,9 @@ public class Merchant {
     @JoinColumn(name = "category_id")
     private Category category;
 
+    @Column(name = "default_description", columnDefinition = "TEXT")
+    private String defaultDescription;
+
     @Column(name = "created_at")
     private OffsetDateTime createdAt;
 

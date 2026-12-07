@@ -45,6 +45,7 @@ public class MerchantService {
 
     public MerchantDTO createMerchant(MerchantDTO merchantDTO) {
         var merchant = merchantMapper.toEntity(merchantDTO);
+        merchant.setDefaultDescription(normalizeDescription(merchantDTO.getDefaultDescription()));
         if (merchantDTO.getCategoryId() != null) {
             Category category = categoryRepository.findById(merchantDTO.getCategoryId())
                     .orElseThrow(() -> new TransactionValidationException("Category not found with id: " + merchantDTO.getCategoryId()));
@@ -75,6 +76,9 @@ public class MerchantService {
             merchant.setCategory(null);
         }
 
+        if (merchantDTO.getDefaultDescription() != null) {
+            merchant.setDefaultDescription(normalizeDescription(merchantDTO.getDefaultDescription()));
+        }
         merchant.setUpdatedAt(OffsetDateTime.now());
         var saved = merchantRepository.save(merchant);
         return merchantMapper.toDto(saved);
@@ -86,5 +90,9 @@ public class MerchantService {
         }
         transactionRepository.clearMerchantReferences(id);
         merchantRepository.deleteById(id);
+    }
+
+    private String normalizeDescription(String description) {
+        return description == null || description.isBlank() ? null : description.trim();
     }
 }

@@ -15,4 +15,5 @@ public class MerchantDTO {
     private String name;
     private Long categoryId;
     private String categoryName;
+    private String defaultDescription;
 }
