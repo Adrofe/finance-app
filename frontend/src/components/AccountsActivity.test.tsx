@@ -355,6 +355,28 @@ describe('account activity', () => {
     await waitFor(() => expect(update).toHaveBeenCalledWith('test', 11, expect.objectContaining({ merchantId: 4, categoryId: 2, description: 'Existing note' })));
   });
 
+  it('keeps transaction editing pickers inside a narrow viewport', () => {
+    const originalWidth = window.innerWidth;
+    const originalHeight = window.innerHeight;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 320 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 700 });
+    try {
+      render(<table><tbody><TransactionEditableRow tx={{ id: 11, description: 'Item' }} accessToken="test"
+        categories={[]} statuses={[]} types={[]} accounts={[]} tags={[]} merchants={[{ id: 4, name: 'Market' }]}
+        categoryCodeMap={{}} categoryMap={{}} statusMap={{}} typeMap={{}} accountDetailMap={{}} tagMap={{}}
+        selectMode={false} isSelected={false} onDelete={() => {}} onRefresh={() => {}} onExitEdit={() => {}} /></tbody></table>);
+      const trigger = screen.getByRole('button', { name: /Merchant/ });
+      vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({ left: 280, right: 310, top: 400, bottom: 430, width: 30, height: 30, x: 280, y: 400, toJSON: () => ({}) });
+      fireEvent.click(trigger);
+      const picker = document.querySelector<HTMLElement>('.tie-merchant-picker')!;
+      expect(parseFloat(picker.style.left) + parseFloat(picker.style.minWidth)).toBeLessThanOrEqual(308);
+      expect(parseFloat(picker.style.top) + parseFloat(picker.style.maxHeight)).toBeLessThanOrEqual(688);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalHeight });
+    }
+  });
+
   it('only offers active accounts for CSV imports', async () => {
     vi.mocked(fetchAccounts).mockResolvedValue([closedAccount, activeAccount]);
     render(<BankImportPanel token="test" />);

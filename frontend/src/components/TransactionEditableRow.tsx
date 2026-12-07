@@ -200,12 +200,16 @@ export function TransactionEditableRow({
     const spaceAbove = rect.top - gap - viewportPadding;
     const openAbove = spaceBelow < preferredHeight && spaceAbove > spaceBelow;
     const availableHeight = openAbove ? spaceAbove : spaceBelow;
-    const maxHeight = Math.max(160, Math.min(preferredHeight, availableHeight));
-    const top = openAbove
+    const maxHeight = Math.min(window.innerHeight - viewportPadding * 2, Math.max(160, Math.min(preferredHeight, availableHeight)));
+    const preferredWidth = field === 'merchant' ? 250 : 220;
+    const minWidth = Math.min(window.innerWidth - viewportPadding * 2, Math.max(rect.width, preferredWidth));
+    const left = Math.max(viewportPadding, Math.min(rect.left, window.innerWidth - minWidth - viewportPadding));
+    const preferredTop = openAbove
       ? Math.max(viewportPadding, rect.top - gap - maxHeight)
       : rect.bottom + gap;
+    const top = Math.max(viewportPadding, Math.min(preferredTop, window.innerHeight - maxHeight - viewportPadding));
 
-    setPickerPos({ top, left: rect.left, minWidth: Math.max(rect.width, 220), maxHeight });
+    setPickerPos({ top, left, minWidth, maxHeight });
     setActiveField(field);
     setCatSearch('');
     setMerchantSearch('');
@@ -421,7 +425,7 @@ export function TransactionEditableRow({
     <div
       ref={pickerRef}
       className="tie-picker tie-merchant-picker"
-      style={{ top: pickerPos!.top, left: pickerPos!.left, minWidth: Math.max(pickerPos!.minWidth, 250), maxHeight: pickerPos!.maxHeight }}
+      style={{ top: pickerPos!.top, left: pickerPos!.left, minWidth: pickerPos!.minWidth, maxHeight: pickerPos!.maxHeight }}
     >
       <div className="tie-picker-search">
         <input
@@ -570,6 +574,7 @@ export function TransactionEditableRow({
               <input
                 type="checkbox"
                 className="tt-checkbox"
+                aria-label={`Seleccionar ${draft.description || draft.merchantName || `transacción ${tx.id}`}`}
                 checked={isSelected}
                 onChange={() => onToggleSelect?.(tx.id!)}
               />
@@ -693,9 +698,10 @@ export function TransactionEditableRow({
 
         {/* Source account */}
         <td
-          className={`tt-td tt-td-acc tie-editable${activeField === 'sourceAccount' ? ' tie-cell--active' : ''}`}
+          className={`tt-td tt-td-acc tt-td-source tie-editable${activeField === 'sourceAccount' ? ' tie-cell--active' : ''}`}
           onClick={e => openPicker(e, 'sourceAccount')}
         >
+          <span className="tt-mobile-label">Cuenta</span>
           {srcAcc ? (
             <div className="tt-account-cell">
               <BankLogo name={srcAcc.institutionName} />
@@ -709,9 +715,10 @@ export function TransactionEditableRow({
 
         {/* Destination account (read-only — changing it affects the linked transfer pair) */}
         <td
-          className="tt-td tt-td-acc tie-readonly"
+          className="tt-td tt-td-acc tt-td-destination tie-readonly"
           title="La cuenta destino es de solo lectura en transferencias enlazadas"
         >
+          <span className="tt-mobile-label">Destino</span>
           {dstAcc ? (
             <div className="tt-account-cell">
               <BankLogo name={dstAcc.institutionName} />
@@ -768,13 +775,13 @@ export function TransactionEditableRow({
             {saving
               ? <span className="tie-saving-dot" title="Guardando…" />
               : (
-                <button className="tie-exit-btn" title="Salir modo edición" onClick={onExitEdit}>
+                <button className="tie-exit-btn" title="Salir modo edición" aria-label="Salir modo edición" onClick={onExitEdit}>
                   ✓
                 </button>
               )
             }
             {tx.id != null && (
-              <button className="tt-btn-delete" title="Eliminar transacción" onClick={onDelete}>
+              <button className="tt-btn-delete" title="Eliminar transacción" aria-label="Eliminar transacción" onClick={onDelete}>
                 🗑️
               </button>
             )}

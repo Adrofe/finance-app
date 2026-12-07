@@ -16,6 +16,23 @@ vi.mock('../services/transactionsService', async importOriginal => ({
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 describe('transaction filter controls', () => {
+  it('supports selecting all visible transactions from the mobile toolbar', async () => {
+    vi.mocked(useTransactionCatalogs).mockReturnValue({
+      statusMap: {}, typeMap: {}, categoryMap: {}, categoryCodeMap: {}, accountDetailMap: {}, tagMap: {}, categories: [], merchants: [], tags: [], accounts: [], types: [], statuses: [],
+    } as unknown as ReturnType<typeof useTransactionCatalogs>);
+    vi.mocked(searchTransactions).mockResolvedValue({ content: [{ id: 1, description: 'First' }, { id: 2, description: 'Second' }], page: 0, size: 25, totalElements: 2, totalPages: 1 });
+    const { container } = render(<TransactionsTable items={[]} accessToken="test" />);
+    await screen.findByText('First');
+    fireEvent.click(screen.getByRole('button', { name: /Seleccionar/ }));
+    const selectAll = container.querySelector<HTMLInputElement>('.tt-mobile-select-all input')!;
+    fireEvent.click(selectAll);
+    expect((screen.getByRole('checkbox', { name: 'Seleccionar First' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('checkbox', { name: 'Seleccionar Second' }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole('button', { name: /Eliminar 2 seleccionadas/ })).toBeTruthy();
+    fireEvent.click(selectAll);
+    expect((screen.getByRole('checkbox', { name: 'Seleccionar First' }) as HTMLInputElement).checked).toBe(false);
+  });
+
   it('uses dashboard calendar ranges, including year boundaries', () => {
     const today = new Date(2026, 0, 15, 12);
     expect(getPresetRange('this-month', today)).toEqual({ start: '2026-01-01', end: '2026-01-15' });

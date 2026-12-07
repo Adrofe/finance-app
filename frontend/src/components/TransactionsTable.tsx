@@ -434,6 +434,10 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
           >
             {selectMode ? '✕ Cancelar selección' : '☑ Seleccionar'}
           </button>
+          {selectMode && <label className="tt-mobile-select-all">
+            <input type="checkbox" className="tt-checkbox" checked={allSelected} onChange={toggleSelectAll} />
+            Seleccionar todas
+          </label>}
           <button
             className={`btn-filter-toggle${showFilters ? ' active' : ''}${activeFilters > 0 ? ' has-filters' : ''}`}
             aria-expanded={showFilters}
@@ -448,7 +452,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
               ✕ Limpiar filtros
             </button>
           )}
-          <button className="btn primary" onClick={() => setShowCreateModal(true)}>
+          <button className="btn primary tt-create-btn" onClick={() => setShowCreateModal(true)}>
             + Nueva Transacción
           </button>
           <button className="btn primary" onClick={() => setShowBatchModal(true)} title="Entrada en lote">
@@ -484,7 +488,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
 
       {/* ── Table ── */}
       <div className="tt-container">
-        <table className="tt-table">
+        <table className="tt-table" aria-label="Transacciones">
           <thead>
             <tr>
               {selectMode && (
@@ -588,6 +592,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                         <input
                           type="checkbox"
                           className="tt-checkbox"
+                          aria-label={`Seleccionar ${tx.description || tx.merchantName || `transacción ${txId}`}`}
                           checked={isSelected}
                           onChange={() => toggleSelect(txId)}
                         />
@@ -645,7 +650,8 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                   </td>
 
                   {/* Source account */}
-                  <td className="tt-td tt-td-acc">
+                  <td className="tt-td tt-td-acc tt-td-source">
+                    <span className="tt-mobile-label">Cuenta</span>
                     {srcAcc ? (
                       <div className="tt-account-cell">
                         <BankLogo name={srcAcc.institutionName} />
@@ -660,7 +666,8 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                   </td>
 
                   {/* Destination account */}
-                  <td className="tt-td tt-td-acc">
+                  <td className={`tt-td tt-td-acc tt-td-destination${dstAcc ? '' : ' tt-td-mobile-empty'}`}>
+                    {dstAcc && <span className="tt-mobile-label">Destino</span>}
                     {dstAcc ? (
                       <div className="tt-account-cell">
                         <BankLogo name={dstAcc.institutionName} />
@@ -675,7 +682,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                   </td>
 
                   {/* Status */}
-                  <td className="tt-td tt-td-status">
+                  <td className={`tt-td tt-td-status${statusCode ? '' : ' tt-td-mobile-empty'}`}>
                     {statusCode && statusStyle ? (
                       <span className="tt-status-badge" style={statusStyle}>
                         {statusCode}
@@ -684,7 +691,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                   </td>
 
                   {/* Type */}
-                  <td className="tt-td tt-td-type">
+                  <td className={`tt-td tt-td-type${typeName || tx.linkedTransactionId != null ? '' : ' tt-td-mobile-empty'}`}>
                     <div className="tt-type-wrap">
                       {typeName ? (
                         <span className={typeClass}>{typeName}</span>
@@ -696,7 +703,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                   </td>
 
                   {/* Tags */}
-                  <td className="tt-td tt-td-tags">
+                  <td className={`tt-td tt-td-tags${tx.tagIds?.length ? '' : ' tt-td-mobile-empty'}`}>
                     {tx.tagIds && tx.tagIds.length > 0 ? (
                       <div className="tt-tags-wrap">
                         {tx.tagIds.map(id => (
@@ -715,6 +722,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                         <button
                           className="tt-btn-edit"
                           title="Editar transacción"
+                          aria-label="Editar transacción"
                           onClick={() => setEditingId(txId)}
                         >
                           ✏️
@@ -724,6 +732,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                         <button
                           className="tt-btn-tax"
                           title="Editar retención"
+                          aria-label="Editar retención"
                           onClick={() => setEditingTaxId(txId)}
                         >
                           💰
@@ -733,6 +742,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                         <button
                           className="tt-btn-delete"
                           title="Eliminar transacción"
+                          aria-label="Eliminar transacción"
                           onClick={() => setConfirm({ mode: 'single', tx })}
                         >
                           🗑️
