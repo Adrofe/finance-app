@@ -55,6 +55,8 @@ export function CreateTransactionModal({
   const valueDate = toInputDate(initialValues?.valueDate);
   const [description, setDescription] = useState<string>(initialValues?.description || '');
   const [categoryId, setCategoryId] = useState<number | undefined>(initialValues?.categoryId);
+  const categoryEdited = useRef(initialValues?.categoryId != null);
+  const descriptionEdited = useRef(Boolean(initialValues?.description));
   const [merchantId, setMerchantId] = useState<number | undefined>(initialValues?.merchantId);
   const [statusId, setStatusId] = useState<number | undefined>();
   const [selectedTags, setSelectedTags] = useState<number[]>(initialValues?.tagIds || []);
@@ -84,6 +86,8 @@ export function CreateTransactionModal({
   // Merchant dropdown state
   const [merchantQuery, setMerchantQuery] = useState('');
   const [merchantOpen, setMerchantOpen] = useState(false);
+  const [merchantDraft, setMerchantDraft] = useState<{ name: string; categoryId?: number; defaultDescription: string } | null>(null);
+  const [creatingMerchant, setCreatingMerchant] = useState(false);
   const merchantRef = useRef<HTMLDivElement>(null);
 
   // Tag dropdown state
@@ -247,6 +251,14 @@ export function CreateTransactionModal({
   const selectedCategoryVisual = selectedCategory ? getCategoryVisual(selectedCategory.code || selectedCategory.name) : undefined;
   const internalTransferCategory = categories.find(c => c.name.toLowerCase() === 'internal transfers' || (c.code ?? '').toUpperCase() === 'INT');
 
+  useEffect(() => {
+    if (merchantId == null) return;
+    const merchant = merchants.find(item => item.id === merchantId);
+    if (!merchant) return;
+    if (!categoryEdited.current) setCategoryId(merchant.categoryId ?? undefined);
+    if (!descriptionEdited.current) setDescription(merchant.defaultDescription ?? '');
+  }, [merchantId, merchants]);
+
   const filteredParents = parentCategories.filter(p => {
     if (!categorySearch.trim()) return true;
     const q = categorySearch.toLowerCase();
@@ -264,6 +276,7 @@ export function CreateTransactionModal({
   };
 
   const pickCategory = (id: number | undefined) => {
+    categoryEdited.current = true;
     setCategoryId(id);
     setShowCategoryPicker(false);
     setCategorySearch('');
@@ -276,14 +289,19 @@ export function CreateTransactionModal({
     ? merchants.filter(m => m.name.toLowerCase().includes(merchantQuery.toLowerCase()))
     : merchants;
 
-  const handleCreateMerchant = async (name: string) => {
-    const cleanName = name.trim();
-    if (!cleanName) return;
+  const handleCreateMerchant = async () => {
+    if (!merchantDraft?.name.trim() || creatingMerchant) return;
 
     try {
-      const created = await CatalogService.createMerchant(accessToken, cleanName);
+      setCreatingMerchant(true);
+      setFormError('');
+      const created = await CatalogService.createMerchant(accessToken, merchantDraft.name.trim(), {
+        categoryId: merchantDraft.categoryId,
+        defaultDescription: merchantDraft.defaultDescription.trim() || undefined,
+      });
       setMerchants(prev => [...prev, created]);
       setMerchantId(created.id);
+      setMerchantDraft(null);
       setMerchantQuery('');
       setMerchantOpen(false);
     } catch (err) {
@@ -291,7 +309,9 @@ export function CreateTransactionModal({
       const message = axios.isAxiosError(err)
         ? (err.response?.data?.message || err.response?.data?.error || err.message)
         : 'No se pudo crear el comerciante';
-      alert(`Error al crear comerciante: ${message}`);
+      setFormError(`No se pudo crear el comerciante: ${message}`);
+    } finally {
+      setCreatingMerchant(false);
     }
   };
 
@@ -327,7 +347,7 @@ export function CreateTransactionModal({
   // ── Submit ────────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sourceAccountId || !amount || !bookingDate || !Number.isFinite(Number(amount)) || Number(amount) <= 0) return;
+    if (!sourceAccountId || !amount || !bookingDate || (!isTransfer && merchantDraft) || creatingMerchant || !Number.isFinite(Number(amount)) || Number(amount) <= 0) return;
     if (isTransfer && (!destinationAccountId || destinationAccountId === sourceAccountId || !internalTransferCategory || transferCurrencyMismatch)) return;
     if (roundingRequired && (!roundingAccountId || roundingCurrencyMismatch)) return;
 
@@ -477,9 +497,9 @@ export function CreateTransactionModal({
         }}>
           <div className="transaction-modal-body">
               <div className="ctm-mode-switch" role="group" aria-label="Tipo de transacción">
-                <button type="button" className={!isTransfer && amountKind === 'expense' ? 'active' : ''} aria-pressed={!isTransfer && amountKind === 'expense'} disabled={lockAmount} onClick={() => { setIsTransfer(false); setAmountKind('expense'); }}>Gasto</button>
-                <button type="button" className={!isTransfer && amountKind === 'income' ? 'active' : ''} aria-pressed={!isTransfer && amountKind === 'income'} disabled={lockAmount} onClick={() => { setIsTransfer(false); setAmountKind('income'); }}>Ingreso</button>
-                {!hideDestinationAccount && <button type="button" className={isTransfer ? 'active' : ''} aria-pressed={isTransfer} disabled={lockAmount} onClick={() => {
+                <button type="button" className={!isTransfer && amountKind === 'expense' ? 'active' : ''} aria-pressed={!isTransfer && amountKind === 'expense'} disabled={lockAmount || creatingMerchant} onClick={() => { setIsTransfer(false); setAmountKind('expense'); }}>Gasto</button>
+                <button type="button" className={!isTransfer && amountKind === 'income' ? 'active' : ''} aria-pressed={!isTransfer && amountKind === 'income'} disabled={lockAmount || creatingMerchant} onClick={() => { setIsTransfer(false); setAmountKind('income'); }}>Ingreso</button>
+                {!hideDestinationAccount && <button type="button" className={isTransfer ? 'active' : ''} aria-pressed={isTransfer} disabled={lockAmount || creatingMerchant} onClick={() => {
                   setIsTransfer(true);
                   if (destinationAccountId === sourceAccountId) setDestinationAccountId(undefined);
                 }}>Transferencia</button>}
@@ -763,7 +783,11 @@ export function CreateTransactionModal({
                         type="button"
                         className="chip-clear"
                         aria-label="Quitar comerciante"
-                        onClick={() => setMerchantId(undefined)}
+                        onClick={() => {
+                          setMerchantId(undefined);
+                          if (!categoryEdited.current) setCategoryId(undefined);
+                          if (!descriptionEdited.current) setDescription('');
+                        }}
                       >
                         ×
                       </button>
@@ -801,7 +825,7 @@ export function CreateTransactionModal({
                             type="button"
                             className="dropdown-item create-new"
                             onMouseDown={e => e.preventDefault()}
-                            onClick={() => handleCreateMerchant(merchantQuery.trim())}
+                            onClick={() => { setMerchantDraft({ name: merchantQuery.trim(), categoryId, defaultDescription: description }); setMerchantOpen(false); }}
                           >
                             ➕ Crear "{merchantQuery.trim()}"
                           </button>
@@ -813,6 +837,25 @@ export function CreateTransactionModal({
                     </div>
                   )}
                 </div>
+                {merchantDraft && <div className="ctm-merchant-draft">
+                  <strong>Nuevo comerciante: {merchantDraft.name}</strong>
+                  <label>Categoría por defecto
+                    <select className="form-input" value={merchantDraft.categoryId ?? ''} onChange={event => setMerchantDraft(current => current && { ...current, categoryId: Number(event.target.value) || undefined })}>
+                      <option value="">Sin categoría</option>
+                      {parentCategories.map(parent => <optgroup key={parent.id} label={parent.name}>
+                        <option value={parent.id}>{parent.name}</option>
+                        {(childCategoriesMap[parent.id] ?? []).map(child => <option key={child.id} value={child.id}>{child.name}</option>)}
+                      </optgroup>)}
+                    </select>
+                  </label>
+                  <label>Descripción por defecto
+                    <input className="form-input" value={merchantDraft.defaultDescription} onChange={event => setMerchantDraft(current => current && { ...current, defaultDescription: event.target.value })} />
+                  </label>
+                  <div className="ctm-merchant-draft-actions">
+                    <button type="button" className="btn btn-secondary" disabled={creatingMerchant} onClick={() => setMerchantDraft(null)}>Cancelar</button>
+                    <button type="button" className="btn btn-primary" disabled={creatingMerchant} onClick={() => { void handleCreateMerchant(); }}>{creatingMerchant ? 'Creando...' : 'Crear comerciante'}</button>
+                  </div>
+                </div>}
               </div>
 
               {/* Tags live search + multi-select */}
@@ -887,7 +930,7 @@ export function CreateTransactionModal({
                   id="description"
                   className="form-input form-textarea"
                   value={description}
-                  onChange={e => setDescription(e.target.value)}
+                  onChange={e => { descriptionEdited.current = true; setDescription(e.target.value); }}
                   placeholder="Añade una nota sobre esta transacción..."
                   rows={3}
                 />
@@ -1070,7 +1113,7 @@ export function CreateTransactionModal({
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={loading || !sourceAccountId || !amount || !bookingDate || !Number.isFinite(Number(amount)) || Number(amount) <= 0 || (isTransfer && (!destinationAccountId || destinationAccountId === sourceAccountId || !internalTransferCategory || transferCurrencyMismatch)) || (roundingRequired && (!roundingAccountId || roundingCurrencyMismatch))}
+              disabled={loading || creatingMerchant || (!isTransfer && Boolean(merchantDraft)) || !sourceAccountId || !amount || !bookingDate || !Number.isFinite(Number(amount)) || Number(amount) <= 0 || (isTransfer && (!destinationAccountId || destinationAccountId === sourceAccountId || !internalTransferCategory || transferCurrencyMismatch)) || (roundingRequired && (!roundingAccountId || roundingCurrencyMismatch))}
             >
               {loading && <span className="loading-spinner" />}
               {loading ? 'Creando...' : (isTransfer ? 'Crear transferencia' : submitLabel || 'Crear Transacción')}
