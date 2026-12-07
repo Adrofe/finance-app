@@ -9,6 +9,7 @@ import { AccountsTable } from './AccountsTable';
 import { BankImportPanel } from './BankImportPanel';
 import { CreateTransactionModal } from './CreateTransactionModal';
 import { BatchTransactionModal } from './BatchTransactionModal';
+import { TransactionEditableRow } from './TransactionEditableRow';
 import * as transactionsService from '../services/transactionsService';
 
 vi.mock('../services/accountsService', () => ({
@@ -187,6 +188,73 @@ describe('account activity', () => {
     await waitFor(() => expect(create).toHaveBeenCalledWith('test', expect.objectContaining({ amount: -12, categoryId: 2, merchantId: 3, tagIds: [4], description: 'Lunch' })));
   });
 
+  it('fills defaults for selected merchants and preserves fields edited by the user', async () => {
+    mockCatalogs([activeAccount]);
+    vi.mocked(CatalogService.fetchCategories).mockResolvedValue([{ id: 2, name: 'Food', code: 'FOOD' }, { id: 3, name: 'Travel', code: 'TRAVEL' }]);
+    vi.mocked(CatalogService.fetchMerchants).mockResolvedValue([
+      { id: 4, name: 'Market', categoryId: 2, defaultDescription: 'Weekly groceries' },
+      { id: 5, name: 'Airline', categoryId: 3, defaultDescription: 'Flight' },
+    ]);
+    render(<CreateTransactionModal accessToken="test" onClose={() => {}} onSuccess={() => {}} initialValues={{ sourceAccountId: 1 }} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Más detalles' }));
+    fireEvent.focus(screen.getByLabelText('Comerciante'));
+    fireEvent.click(screen.getByRole('button', { name: /Market/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Categoría' }).textContent).toContain('Food'));
+    expect((screen.getByLabelText('Descripción') as HTMLTextAreaElement).value).toBe('Weekly groceries');
+    fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Personal note' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar comerciante' }));
+    fireEvent.focus(screen.getByLabelText('Comerciante'));
+    fireEvent.click(screen.getByRole('button', { name: /Airline/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Categoría' }).textContent).toContain('Travel'));
+    expect((screen.getByLabelText('Descripción') as HTMLTextAreaElement).value).toBe('Personal note');
+  });
+
+  it('keeps a manually selected category and prefilled description when selecting a merchant', async () => {
+    mockCatalogs([activeAccount]);
+    vi.mocked(CatalogService.fetchCategories).mockResolvedValue([{ id: 2, name: 'Food', code: 'FOOD' }, { id: 3, name: 'Travel', code: 'TRAVEL' }]);
+    vi.mocked(CatalogService.fetchMerchants).mockResolvedValue([{ id: 4, name: 'Market', categoryId: 2, defaultDescription: 'Groceries' }]);
+    render(<CreateTransactionModal accessToken="test" onClose={() => {}} onSuccess={() => {}} initialValues={{ sourceAccountId: 1, description: 'Existing note' }} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Categoría' }));
+    fireEvent.click(screen.getByRole('button', { name: /Travel/ }));
+    fireEvent.focus(screen.getByLabelText('Comerciante'));
+    fireEvent.click(screen.getByRole('button', { name: /Market/ }));
+    expect(screen.getByRole('button', { name: 'Categoría' }).textContent).toContain('Travel');
+    expect((screen.getByLabelText('Descripción') as HTMLTextAreaElement).value).toBe('Existing note');
+  });
+
+  it('creates a merchant with chosen defaults and applies them to the transaction', async () => {
+    mockCatalogs([activeAccount]);
+    vi.mocked(CatalogService.fetchCategories).mockResolvedValue([{ id: 2, name: 'Food', code: 'FOOD' }]);
+    const createMerchant = vi.spyOn(CatalogService, 'createMerchant').mockResolvedValue({ id: 4, name: 'New market', categoryId: 2, defaultDescription: 'Groceries' });
+    render(<CreateTransactionModal accessToken="test" onClose={() => {}} onSuccess={() => {}} initialValues={{ sourceAccountId: 1 }} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Más detalles' }));
+    fireEvent.change(screen.getByLabelText('Comerciante'), { target: { value: 'New market' } });
+    fireEvent.click(screen.getByRole('button', { name: /Crear "New market"/ }));
+    fireEvent.change(screen.getByLabelText('Categoría por defecto'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Descripción por defecto'), { target: { value: 'Groceries' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear comerciante' }));
+    await waitFor(() => expect(createMerchant).toHaveBeenCalledWith('test', 'New market', { categoryId: 2, defaultDescription: 'Groceries' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Categoría' }).textContent).toContain('Food'));
+    expect((screen.getByLabelText('Descripción') as HTMLTextAreaElement).value).toBe('Groceries');
+  });
+
+  it('prepopulates a new merchant with the current transaction category and description', async () => {
+    mockCatalogs([activeAccount]);
+    vi.mocked(CatalogService.fetchCategories).mockResolvedValue([{ id: 2, name: 'Food', code: 'FOOD' }]);
+    const createMerchant = vi.spyOn(CatalogService, 'createMerchant').mockResolvedValue({ id: 4, name: 'Bakery', categoryId: 2, defaultDescription: 'Bread' });
+    render(<CreateTransactionModal accessToken="test" onClose={() => {}} onSuccess={() => {}} initialValues={{ sourceAccountId: 1 }} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Categoría' }));
+    fireEvent.click(screen.getByRole('button', { name: /Food/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Más detalles' }));
+    fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Bread' } });
+    fireEvent.change(screen.getByLabelText('Comerciante'), { target: { value: 'Bakery' } });
+    fireEvent.click(screen.getByRole('button', { name: /Crear "Bakery"/ }));
+    expect((screen.getByLabelText('Categoría por defecto') as HTMLSelectElement).value).toBe('2');
+    expect((screen.getByLabelText('Descripción por defecto') as HTMLInputElement).value).toBe('Bread');
+    fireEvent.click(screen.getByRole('button', { name: 'Crear comerciante' }));
+    await waitFor(() => expect(createMerchant).toHaveBeenCalledWith('test', 'Bakery', { categoryId: 2, defaultDescription: 'Bread' }));
+  });
+
   it('still saves tax withholding from the optional details', async () => {
     mockCatalogs([activeAccount]);
     vi.mocked(CatalogService.fetchTaxTypes).mockResolvedValue([{ id: 8, code: 'IRPF', name: 'IRPF' }]);
@@ -248,6 +316,43 @@ describe('account activity', () => {
     fireEvent.click(screen.getByRole('button', { name: /Selecciona cuenta/ }));
     expect(await screen.findByText('Active account')).toBeTruthy();
     expect(screen.queryByText('Closed account')).toBeNull();
+  });
+
+  it('fills empty batch row fields from a merchant without overwriting existing values', async () => {
+    mockCatalogs([activeAccount]);
+    vi.mocked(CatalogService.fetchCategories).mockResolvedValue([{ id: 2, name: 'Food', code: 'FOOD' }]);
+    vi.mocked(CatalogService.fetchMerchants).mockResolvedValue([{ id: 4, name: 'Market', categoryId: 2, defaultDescription: 'Groceries' }]);
+    render(<BatchTransactionModal accessToken="test" onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Personalizado/ }));
+    fireEvent.click(screen.getByRole('button', { name: /comercio/i }));
+    fireEvent.click(screen.getByText('Market'));
+    expect((screen.getByPlaceholderText('Descripción…') as HTMLInputElement).value).toBe('Groceries');
+    expect(screen.getByRole('button', { name: /Food/ })).toBeTruthy();
+  });
+
+  it('preserves a batch row description entered before selecting a merchant', async () => {
+    mockCatalogs([activeAccount]);
+    vi.mocked(CatalogService.fetchCategories).mockResolvedValue([{ id: 2, name: 'Food', code: 'FOOD' }]);
+    vi.mocked(CatalogService.fetchMerchants).mockResolvedValue([{ id: 4, name: 'Market', categoryId: 2, defaultDescription: 'Groceries' }]);
+    render(<BatchTransactionModal accessToken="test" onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Personalizado/ }));
+    fireEvent.change(screen.getByPlaceholderText('Descripción…'), { target: { value: 'Personal note' } });
+    fireEvent.click(screen.getByRole('button', { name: /comercio/i }));
+    fireEvent.click(screen.getByText('Market'));
+    expect((screen.getByPlaceholderText('Descripción…') as HTMLInputElement).value).toBe('Personal note');
+    expect(screen.getByRole('button', { name: /Food/ })).toBeTruthy();
+  });
+
+  it('fills only missing values when selecting a merchant while editing a transaction', async () => {
+    const update = vi.spyOn(transactionsService, 'updateTransaction').mockResolvedValue({ id: 11 });
+    render(<table><tbody><TransactionEditableRow tx={{ id: 11, description: 'Existing note' }} accessToken="test"
+      categories={[]} statuses={[]} types={[]} accounts={[]} tags={[]}
+      merchants={[{ id: 4, name: 'Market', categoryId: 2, defaultDescription: 'Groceries' }]}
+      categoryCodeMap={{}} categoryMap={{}} statusMap={{}} typeMap={{}} accountDetailMap={{}} tagMap={{}}
+      selectMode={false} isSelected={false} onDelete={() => {}} onRefresh={() => {}} onExitEdit={() => {}} /></tbody></table>);
+    fireEvent.click(screen.getByRole('button', { name: /Merchant/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Market/ }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith('test', 11, expect.objectContaining({ merchantId: 4, categoryId: 2, description: 'Existing note' })));
   });
 
   it('only offers active accounts for CSV imports', async () => {
