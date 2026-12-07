@@ -16,11 +16,11 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [editValues, setEditValues] = useState<{ name: string; categoryId: number | null }>({ name: '', categoryId: null });
+  const [editValues, setEditValues] = useState<{ name: string; categoryId: number | null; defaultDescription: string }>({ name: '', categoryId: null, defaultDescription: '' });
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [categorySearch, setCategorySearch] = useState('');
   const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [createValues, setCreateValues] = useState<{ name: string; categoryId: number | null }>({ name: '', categoryId: null });
+  const [createValues, setCreateValues] = useState<{ name: string; categoryId: number | null; defaultDescription: string }>({ name: '', categoryId: null, defaultDescription: '' });
   const [creating, setCreating] = useState(false);
   const [showCreateCategoryPicker, setShowCreateCategoryPicker] = useState(false);
   const [merchantSearch, setMerchantSearch] = useState('');
@@ -115,7 +115,7 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
 
   const handleEdit = (merchant: Merchant) => {
     setEditingId(merchant.id);
-    setEditValues({ name: merchant.name, categoryId: merchant.categoryId || null });
+    setEditValues({ name: merchant.name, categoryId: merchant.categoryId || null, defaultDescription: merchant.defaultDescription ?? '' });
     setShowCategoryPicker(false);
     setCategorySearch('');
   };
@@ -159,7 +159,7 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
       setError(null);
       const created = await createMerchant(token, createValues);
       setMerchants(prev => [created, ...prev]);
-      setCreateValues({ name: '', categoryId: null });
+      setCreateValues({ name: '', categoryId: null, defaultDescription: '' });
       setShowCreateCategoryPicker(false);
     } catch (err: any) {
       if (err?.response?.status === 401) {
@@ -221,7 +221,7 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
             <div className="merchant-card__header">
               <div>
                 <h3>Nuevo merchant</h3>
-                <p>Crea un merchant y deja preparada su categoría por defecto.</p>
+                <p>Crea un merchant y configura sus valores por defecto.</p>
               </div>
             </div>
 
@@ -258,6 +258,10 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
                   <span className="category-trigger-arrow">{showCreateCategoryPicker ? '▲' : '▼'}</span>
                 </button>
               </div>
+              <label className="merchant-field">
+                <span>Descripción por defecto</span>
+                <input type="text" value={createValues.defaultDescription} onChange={event => setCreateValues(prev => ({ ...prev, defaultDescription: event.target.value }))} placeholder="Descripción opcional" />
+              </label>
             </div>
 
             <div className="merchant-composer__actions">
@@ -268,7 +272,7 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
                 type="button"
                 className="merchant-btn merchant-btn--ghost"
                 onClick={() => {
-                  setCreateValues({ name: '', categoryId: null });
+                  setCreateValues({ name: '', categoryId: null, defaultDescription: '' });
                   setShowCreateCategoryPicker(false);
                   setCategorySearch('');
                 }}
@@ -369,6 +373,14 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
                 ) : (
                   <span className="merchant-category-pill merchant-category-pill--empty">Sin categoría</span>
                 )}
+              </div>
+              <div className="merchant-card__meta">
+                {editingId === merchant.id ? (
+                  <label className="merchant-field">
+                    <span>Descripción por defecto</span>
+                    <input type="text" value={editValues.defaultDescription} onChange={event => setEditValues(prev => ({ ...prev, defaultDescription: event.target.value }))} placeholder="Descripción opcional" />
+                  </label>
+                ) : <><span className="merchant-meta__label">Descripción por defecto</span><span>{merchant.defaultDescription || 'Sin descripción'}</span></>}
               </div>
             </article>
           ))}
