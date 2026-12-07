@@ -259,6 +259,8 @@ export function TransactionEditableRow({
     await save({
       merchantId: merchant?.id,
       merchantName: merchant?.name,
+      categoryId: draft.categoryId ?? merchant?.categoryId ?? undefined,
+      description: draft.description?.trim() ? draft.description : merchant?.defaultDescription ?? undefined,
     });
   };
 
@@ -269,7 +271,10 @@ export function TransactionEditableRow({
     setSaving(true);
     setError(null);
     try {
-      const created = await CatalogService.createMerchant(accessToken, name);
+      const created = await CatalogService.createMerchant(accessToken, name, {
+        categoryId: draft.categoryId ?? undefined,
+        defaultDescription: draft.description?.trim() || undefined,
+      });
       setMerchantOptions(prev => [...prev, created].sort((a, b) => a.name.localeCompare(b.name, 'es')));
       await selectMerchant(created);
     } catch (err: unknown) {
