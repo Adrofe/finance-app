@@ -23,6 +23,7 @@ type TransactionsTableProps = {
   initialAccountId?: number;
   highlightTransactionId?: number;
   onClearHighlight?: () => void;
+  onManageTemplates?: () => void;
 };
 
 const STATUS_STYLES: Record<string, { background: string; color: string }> = {
@@ -142,7 +143,7 @@ function buildSearchRequest(
   };
 }
 
-export function TransactionsTable({ items, accessToken, onRefresh, initialAccountId, highlightTransactionId, onClearHighlight }: TransactionsTableProps) {
+export function TransactionsTable({ items, accessToken, onRefresh, initialAccountId, highlightTransactionId, onClearHighlight, onManageTemplates }: TransactionsTableProps) {
   const {
     statusMap,
     typeMap,
@@ -321,6 +322,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
           accessToken={accessToken}
           onClose={() => setShowCreateModal(false)}
           onSuccess={handleSuccess}
+          onManageTemplates={onManageTemplates}
         />
       )}
 

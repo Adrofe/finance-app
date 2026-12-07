@@ -1,7 +1,8 @@
 ﻿import { useState, useEffect, useRef } from 'react';
 import { dispatchFinanceEvent, FINANCE_EVENTS } from '../events/financeEvents';
 import axios from 'axios';
-import type { CreateTransactionRequest, Transaction, TaxType } from '../types/banking';
+import type { CreateTransactionRequest, Transaction, TaxType, TransactionTemplate, TransactionTemplateMode, TransactionTemplateRequest } from '../types/banking';
+import { fetchTransactionTemplates } from '../services/transactionTemplatesService';
 import { isAccountActive } from '../types/account';
 import { CatalogService, Account, Tag, Merchant, TransactionCategory, TransactionType } from '../services/catalogService';
 import { getCategoryVisual, getMerchantLogo, getInstitutionLogo, sortCategoryParents } from '../constants/visualConfig';
@@ -21,6 +22,9 @@ type CreateTransactionModalProps = {
   lockBookingDate?: boolean;
   lockValueDate?: boolean;
   onSubmitTransaction?: (createdTransaction: Transaction, payload: CreateTransactionRequest) => Promise<void>;
+  initialMode?: TransactionTemplateMode;
+  templateEditor?: { name: string; onSave: (template: TransactionTemplateRequest) => Promise<void> };
+  onManageTemplates?: () => void;
 };
 
 const toInputDate = (value?: string) => {
@@ -44,10 +48,18 @@ export function CreateTransactionModal({
   lockAmount = false,
   lockBookingDate = false,
   onSubmitTransaction,
+  initialMode,
+  templateEditor,
+  onManageTemplates,
 }: CreateTransactionModalProps) {
   // Form state
-  const [isTransfer, setIsTransfer] = useState(false);
-  const [amountKind, setAmountKind] = useState<'expense' | 'income'>(initialValues?.amount != null && initialValues.amount > 0 ? 'income' : 'expense');
+  const [isTransfer, setIsTransfer] = useState(initialMode === 'TRANSFER' && !hideDestinationAccount);
+  const [amountKind, setAmountKind] = useState<'expense' | 'income'>(initialMode === 'INCOME' || (initialMode == null && initialValues?.amount != null && initialValues.amount > 0) ? 'income' : 'expense');
+  const [templateName, setTemplateName] = useState(templateEditor?.name ?? '');
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [templateLoading, setTemplateLoading] = useState(false);
+  const [templateError, setTemplateError] = useState('');
+  const [templates, setTemplates] = useState<TransactionTemplate[]>([]);
   const [sourceAccountId, setSourceAccountId] = useState<number | undefined>(initialValues?.sourceAccountId);
   const [destinationAccountId, setDestinationAccountId] = useState<number | undefined>(initialValues?.destinationAccountId);
   const [amount, setAmount] = useState<string>(initialValues?.amount != null ? String(Math.abs(initialValues.amount)) : '');
@@ -251,6 +263,50 @@ export function CreateTransactionModal({
   const selectedCategoryVisual = selectedCategory ? getCategoryVisual(selectedCategory.code || selectedCategory.name) : undefined;
   const internalTransferCategory = categories.find(c => c.name.toLowerCase() === 'internal transfers' || (c.code ?? '').toUpperCase() === 'INT');
 
+  const openTemplatePicker = async () => {
+    setTemplatePickerOpen(true);
+    setTemplateLoading(true);
+    setTemplateError('');
+    try {
+      setTemplates(await fetchTransactionTemplates(accessToken));
+    } catch {
+      setTemplateError('No se pudieron cargar las plantillas.');
+    } finally {
+      setTemplateLoading(false);
+    }
+  };
+
+  const applyTemplate = (template: TransactionTemplate) => {
+    if ((amount || description || categoryId || merchantId || selectedTags.length || destinationAccountId || hasTax || roundingEnabled)
+      && !window.confirm('Se sustituirán los datos actuales por los de la plantilla. ¿Continuar?')) return;
+    setIsTransfer(template.mode === 'TRANSFER');
+    setAmountKind(template.mode === 'INCOME' ? 'income' : 'expense');
+    setSourceAccountId(template.sourceAccountId ?? undefined);
+    setDestinationAccountId(template.destinationAccountId ?? undefined);
+    setAmount(template.amount == null ? '' : String(Math.abs(template.amount)));
+    categoryEdited.current = template.categoryId != null;
+    descriptionEdited.current = Boolean(template.description);
+    setCategoryId(template.categoryId ?? undefined);
+    setDescription(template.description ?? '');
+    setMerchantId(template.merchantId ?? undefined);
+    setSelectedTags(template.tagIds ?? []);
+    setShowAdditional(Boolean(template.description || template.merchantId || template.tagIds?.length));
+    setHasTax(false);
+    setRoundingEnabled(false);
+    setRoundingAccountId(undefined);
+    setMerchantDraft(null);
+    setFormError('');
+    setTemplatePickerOpen(false);
+  };
+
+  const groupedTemplates = templates.reduce<Record<string, TransactionTemplate[]>>((groups, template) => {
+    const category = categories.find(item => item.id === template.categoryId);
+    const parent = category?.parentId ? categories.find(item => item.id === category.parentId) : category;
+    const label = parent?.name || 'Sin categoría';
+    (groups[label] ??= []).push(template);
+    return groups;
+  }, {});
+
   useEffect(() => {
     if (merchantId == null) return;
     const merchant = merchants.find(item => item.id === merchantId);
@@ -347,8 +403,27 @@ export function CreateTransactionModal({
   // ── Submit ────────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sourceAccountId || !amount || !bookingDate || (!isTransfer && merchantDraft) || creatingMerchant || !Number.isFinite(Number(amount)) || Number(amount) <= 0) return;
-    if (isTransfer && (!destinationAccountId || destinationAccountId === sourceAccountId || !internalTransferCategory || transferCurrencyMismatch)) return;
+    if (templateEditor) {
+      if (!templateName.trim() || creatingMerchant || (!isTransfer && merchantDraft) || (amount && (!Number.isFinite(Number(amount)) || Number(amount) <= 0)) || transferCurrencyMismatch) return;
+      setLoading(true);
+      setFormError('');
+      try {
+        const signedAmount = amount ? (isTransfer || amountKind === 'expense' ? -Number(amount) : Number(amount)) : null;
+        await templateEditor.onSave({ name: templateName.trim(), mode: isTransfer ? 'TRANSFER' : amountKind === 'income' ? 'INCOME' : 'EXPENSE',
+          amount: signedAmount, sourceAccountId, destinationAccountId: isTransfer ? destinationAccountId : undefined,
+          categoryId: isTransfer ? undefined : categoryId, merchantId: isTransfer ? undefined : merchantId,
+          description: isTransfer ? undefined : description.trim() || undefined, tagIds: isTransfer ? [] : selectedTags });
+        onClose();
+      } catch (error) {
+        const message = axios.isAxiosError(error) ? error.response?.data?.message || error.message : 'Error desconocido';
+        setFormError(`No se pudo guardar la plantilla: ${message}`);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+    if (!sourceAccountId || !selectedSourceAccount || !amount || !bookingDate || (!isTransfer && merchantDraft) || creatingMerchant || !Number.isFinite(Number(amount)) || Number(amount) <= 0) return;
+    if (isTransfer && (!destinationAccountId || !selectedDestinationAccount || destinationAccountId === sourceAccountId || !internalTransferCategory || transferCurrencyMismatch)) return;
     if (roundingRequired && (!roundingAccountId || roundingCurrencyMismatch)) return;
 
     setLoading(true);
@@ -484,7 +559,7 @@ export function CreateTransactionModal({
     <div className="transaction-modal-backdrop" onClick={() => { if (!loading) onClose(); }}>
       <div className="transaction-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-modal-title" onClick={e => e.stopPropagation()}>
         <div className="transaction-modal-header">
-          <h2 id="transaction-modal-title">{title || 'Nueva transacción'}</h2>
+          <h2 id="transaction-modal-title">{title || (templateEditor ? 'Nueva plantilla' : 'Nueva transacción')}</h2>
           <button type="button" className="ctm-close" aria-label="Cerrar" onClick={onClose} disabled={loading}>×</button>
         </div>
 
@@ -504,12 +579,35 @@ export function CreateTransactionModal({
                   if (destinationAccountId === sourceAccountId) setDestinationAccountId(undefined);
                 }}>Transferencia</button>}
               </div>
+            {!templateEditor && !hideDestinationAccount && <div className="ctm-template-picker">
+              <button type="button" className="ctm-template-trigger" aria-expanded={templatePickerOpen} onClick={() => templatePickerOpen ? setTemplatePickerOpen(false) : void openTemplatePicker()}>Cargar plantilla</button>
+              {templatePickerOpen && <div className="ctm-template-options">
+                {templateLoading ? <span>Cargando plantillas...</span> : templateError ? <><span role="alert">{templateError}</span><button type="button" onClick={() => void openTemplatePicker()}>Reintentar</button></> : templates.length === 0
+                  ? <span>No hay plantillas guardadas.</span>
+                  : <label>Plantilla
+                    <select className="form-input" value="" onChange={event => { const selected = templates.find(item => item.id === Number(event.target.value)); if (selected) applyTemplate(selected); }}>
+                      <option value="">Seleccionar plantilla...</option>
+                      {Object.entries(groupedTemplates).sort(([left], [right]) => left.localeCompare(right, 'es')).map(([group, entries]) => <optgroup key={group} label={group}>{entries.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>)}
+                    </select>
+                  </label>}
+                {onManageTemplates && <button type="button" className="ctm-template-manage" onClick={() => {
+                  if ((sourceAccountId || amount || description || categoryId || merchantId || selectedTags.length || destinationAccountId || hasTax || roundingEnabled || merchantDraft)
+                    && !window.confirm('Se descartarán los datos de esta transacción. ¿Continuar?')) return;
+                  onManageTemplates();
+                }}>Gestionar plantillas</button>}
+              </div>}
+            </div>}
             <div className="form-grid">
+
+              {templateEditor && <div className="form-group ctm-template-name">
+                <label htmlFor="templateName" className="form-label">Nombre de la plantilla <span className="required">*</span></label>
+                <input id="templateName" className="form-input" value={templateName} maxLength={120} required onChange={event => setTemplateName(event.target.value)} placeholder="Ej. Alquiler" />
+              </div>}
 
               {/* Accounts */}
               <div className="form-group ctm-source-field">
                 <label htmlFor="sourceAccount" className="form-label">
-                  Cuenta Origen <span className="required">*</span>
+                  Cuenta Origen {!templateEditor && <span className="required">*</span>}
                 </label>
                 <div className="searchable-dropdown" ref={sourceAccountRef}>
                   <button
@@ -528,7 +626,7 @@ export function CreateTransactionModal({
                         </span>
                       </span>
                     ) : (
-                      <span className="category-trigger-placeholder">Selecciona la cuenta origen</span>
+                      <span className="category-trigger-placeholder">{sourceAccountId ? 'Cuenta no disponible' : templateEditor ? 'Sin cuenta predeterminada' : 'Selecciona la cuenta origen'}</span>
                     )}
                     <span className="category-trigger-arrow">{sourceAccountOpen ? '▲' : '▼'}</span>
                   </button>
@@ -536,6 +634,7 @@ export function CreateTransactionModal({
                   {sourceAccountOpen && (
                     <div className="dropdown-results ctm-account-results">
                       <input className="ctm-account-search" type="search" placeholder="Buscar cuenta o banco..." aria-label="Buscar cuenta de origen" value={sourceAccountSearch} onChange={e => setSourceAccountSearch(e.target.value)} autoFocus />
+                      {templateEditor && <button type="button" className="dropdown-item" onClick={() => { setSourceAccountId(undefined); setSourceAccountOpen(false); }}>Sin cuenta predeterminada</button>}
                       {filterAccounts(sourceAccountSearch).map(acc => (
                         <button
                           type="button"
@@ -558,7 +657,7 @@ export function CreateTransactionModal({
 
               {isTransfer && !hideDestinationAccount && (
                 <div className="form-group ctm-destination-field">
-                  <label htmlFor="destinationAccount" className="form-label">Cuenta Destino {isTransfer && <span className="required">*</span>}</label>
+                  <label htmlFor="destinationAccount" className="form-label">Cuenta Destino {!templateEditor && <span className="required">*</span>}</label>
                   <div className="searchable-dropdown" ref={destinationAccountRef}>
                     <button
                       id="destinationAccount"
@@ -576,7 +675,7 @@ export function CreateTransactionModal({
                           </span>
                         </span>
                       ) : (
-                        <span className="category-trigger-placeholder">Selecciona la cuenta destino</span>
+                        <span className="category-trigger-placeholder">{destinationAccountId ? 'Cuenta no disponible' : templateEditor ? 'Sin cuenta predeterminada' : 'Selecciona la cuenta destino'}</span>
                       )}
                       <span className="category-trigger-arrow">{destinationAccountOpen ? '▲' : '▼'}</span>
                     </button>
@@ -584,6 +683,7 @@ export function CreateTransactionModal({
                     {destinationAccountOpen && (
                       <div className="dropdown-results ctm-account-results">
                         <input className="ctm-account-search" type="search" placeholder="Buscar cuenta o banco..." aria-label="Buscar cuenta de destino" value={destinationAccountSearch} onChange={e => setDestinationAccountSearch(e.target.value)} autoFocus />
+                        {templateEditor && <button type="button" className="dropdown-item" onClick={() => { setDestinationAccountId(undefined); setDestinationAccountOpen(false); }}>Sin cuenta predeterminada</button>}
                         {filterAccounts(destinationAccountSearch, sourceAccountId).map(acc => (
                           <button
                             type="button"
@@ -608,7 +708,7 @@ export function CreateTransactionModal({
               {/* Amount + Status */}
               <div className="form-group ctm-amount-field">
                 <label htmlFor="amount" className="form-label">
-                  Cantidad <span className="required">*</span>
+                  Cantidad {!templateEditor && <span className="required">*</span>}
                 </label>
                 <input
                   id="amount"
@@ -624,14 +724,14 @@ export function CreateTransactionModal({
                     if (hasTax) recalculateTaxFromNet(value);
                   }}
                   placeholder="100.00"
-                  required
+                  required={!templateEditor}
                   disabled={lockAmount}
                 />
                 {currency && <span className="currency-badge">{currency}</span>}
               </div>
 
               {/* Dates */}
-              <div className="form-group ctm-date-field">
+              {!templateEditor && <div className="form-group ctm-date-field">
                 <label htmlFor="bookingDate" className="form-label">
                   {isTransfer ? 'Fecha' : 'Fecha de Reserva'} <span className="required">*</span>
                 </label>
@@ -644,7 +744,7 @@ export function CreateTransactionModal({
                   required
                   disabled={lockBookingDate}
                 />
-              </div>
+              </div>}
 
               {!isTransfer && <>
               {/* Category Picker */}
@@ -936,7 +1036,7 @@ export function CreateTransactionModal({
                 />
               </div>
 
-              <div className="ctm-options">
+              {!templateEditor && <div className="ctm-options">
               {/* Tax withholding section — inline toggle row */}
               <div className="form-group full-width ctm-toggle-row">
                 <label className="form-label tax-toggle-label">
@@ -1094,12 +1194,13 @@ export function CreateTransactionModal({
                   </div>
                 )}
               </div>
-              </div>
+              </div>}
 
               </div>
               </>}
             </div>
-            {isTransfer && !internalTransferCategory && <p className="ctm-error" role="alert">No se encuentra la categoría de transferencias internas.</p>}
+            {isTransfer && !templateEditor && !internalTransferCategory && <p className="ctm-error" role="alert">No se encuentra la categoría de transferencias internas.</p>}
+            {!templateEditor && ((sourceAccountId && !selectedSourceAccount) || (isTransfer && destinationAccountId && !selectedDestinationAccount)) && <p className="ctm-error" role="alert">Selecciona una cuenta activa disponible.</p>}
             {transferCurrencyMismatch && <p className="ctm-error" role="alert">Las cuentas tienen distintas divisas; la transferencia no convierte importes automáticamente.</p>}
             {roundingRequired && !roundingAccountId && <p className="ctm-error" role="alert">Selecciona una cuenta para el redondeo en Más detalles.</p>}
             {roundingCurrencyMismatch && <p className="ctm-error" role="alert">La cuenta de redondeo debe tener la misma divisa que la cuenta de origen.</p>}
@@ -1113,10 +1214,12 @@ export function CreateTransactionModal({
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={loading || creatingMerchant || (!isTransfer && Boolean(merchantDraft)) || !sourceAccountId || !amount || !bookingDate || !Number.isFinite(Number(amount)) || Number(amount) <= 0 || (isTransfer && (!destinationAccountId || destinationAccountId === sourceAccountId || !internalTransferCategory || transferCurrencyMismatch)) || (roundingRequired && (!roundingAccountId || roundingCurrencyMismatch))}
+              disabled={loading || creatingMerchant || (!isTransfer && Boolean(merchantDraft)) || (templateEditor
+                ? !templateName.trim() || Boolean(amount && (!Number.isFinite(Number(amount)) || Number(amount) <= 0)) || transferCurrencyMismatch
+                : !sourceAccountId || !selectedSourceAccount || !amount || !bookingDate || !Number.isFinite(Number(amount)) || Number(amount) <= 0 || (isTransfer && (!destinationAccountId || !selectedDestinationAccount || destinationAccountId === sourceAccountId || !internalTransferCategory || transferCurrencyMismatch)) || (roundingRequired && (!roundingAccountId || roundingCurrencyMismatch)))}
             >
               {loading && <span className="loading-spinner" />}
-              {loading ? 'Creando...' : (isTransfer ? 'Crear transferencia' : submitLabel || 'Crear Transacción')}
+              {loading ? 'Guardando...' : (templateEditor ? 'Guardar plantilla' : isTransfer ? 'Crear transferencia' : submitLabel || 'Crear Transacción')}
             </button>
           </div>
         </form>

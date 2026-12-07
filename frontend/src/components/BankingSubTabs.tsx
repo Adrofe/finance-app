@@ -9,6 +9,7 @@ const TABS: { id: BankingSubTab; label: string; icon: string }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: '📈' },
   { id: 'accounts', label: 'Accounts', icon: '🏛️' },
   { id: 'transactions', label: 'Transactions', icon: '🧾' },
+  { id: 'templates', label: 'Plantillas', icon: '📋' },
   { id: 'budget', label: 'Presupuesto', icon: '💰' },
   { id: 'import', label: 'Importar', icon: '📥' },
   { id: 'merchants', label: 'Merchants', icon: '🏪' },

@@ -18,6 +18,8 @@ finance-app is a modular personal finance application built with Java Spring Boo
 
 Closed accounts can be deactivated and reactivated from the accounts table. Their transaction history remains available, but inactive accounts are excluded from current account totals and from new transaction and import selectors. Existing snapshots are not modified.
 
+Transaction templates are private to each tenant and can be created, edited, filtered by category, and used from the banking templates tab or the transaction form. Templates do not create transactions automatically: using one opens an editable transaction dated today. An amount or account can be left unspecified, and tax withholding and rounding are configured per transaction rather than stored in the template.
+
 Budget plans can be marked as primary per tenant; the banking dashboard shows the primary plan for the current month. Existing plans are treated as monthly because earlier versions did not persist their period. Existing snapshots gain a monthly breakdown when recalculated.
 
 Each new budget line can have a monthly, quarterly, semiannual, or annual period. Longer periods follow calendar boundaries and compare the full period budget with spending from the start of that period through the selected end date. Monthly totals exclude longer-period lines; their monthly transactions are shown separately. The dashboard's annual forecast converts each recurring line to its yearly equivalent and compares it with year-to-date spending. Custom plans are limited to their configured dates and are excluded from that forecast. Recalculation uses the current plan configuration for historical dates.

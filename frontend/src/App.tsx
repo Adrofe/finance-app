@@ -16,6 +16,7 @@ import { ExchangeRatesPanel } from './components/ExchangeRatesPanel';
 import { LoginForm } from './components/LoginForm';
 import { AppHeader } from './components/AppHeader';
 import { TransactionsTable } from './components/TransactionsTable';
+import { TransactionTemplatesPanel } from './components/TransactionTemplatesPanel';
 import { WealthPanel } from './components/WealthPanel';
 import { KEYCLOAK_REALM } from './config/env';
 import { useAuth } from './hooks/useAuth';
@@ -110,12 +111,16 @@ function App() {
               </div>
               {loading && items.length === 0 && <p className="state">Loading transactions...</p>}
               {error && <p className="state error">{error}</p>}
-              {(items.length > 0 || (!loading && !error)) && <TransactionsTable items={items} accessToken={accessToken} onRefresh={refresh} initialAccountId={transactionAccountId} highlightTransactionId={highlightTransactionId} onClearHighlight={() => setHighlightTransactionId(undefined)} />}
+              {(items.length > 0 || (!loading && !error)) && <TransactionsTable items={items} accessToken={accessToken} onRefresh={refresh} initialAccountId={transactionAccountId} highlightTransactionId={highlightTransactionId} onClearHighlight={() => setHighlightTransactionId(undefined)} onManageTemplates={() => setBankingSubTab('templates')} />}
             </article>
           )}
 
           {bankingSubTab === 'budget' && (
             <BudgetPanel token={accessToken} onUnauthorized={handleUnauthorized} initialPlanId={budgetPlanToOpen} />
+          )}
+
+          {bankingSubTab === 'templates' && (
+            <TransactionTemplatesPanel token={accessToken} onUnauthorized={handleUnauthorized} />
           )}
 
           {bankingSubTab === 'import' && (

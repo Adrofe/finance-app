@@ -17,7 +17,7 @@ import es.triana.company.banking.service.exception.TransactionConflictException;
 import es.triana.company.banking.service.exception.TransactionNotFoundException;
 import es.triana.company.banking.service.exception.TransactionValidationException;
 
-@RestControllerAdvice(assignableTypes = TransactionsController.class)
+@RestControllerAdvice(assignableTypes = { TransactionsController.class, TransactionTemplateController.class })
 public class TransactionExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(TransactionExceptionHandler.class);

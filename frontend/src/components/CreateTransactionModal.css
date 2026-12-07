@@ -93,6 +93,11 @@
 }
 
 .ctm-additional-toggle { display: none; }
+.ctm-template-picker { margin: -10px 0 18px; }
+.ctm-template-trigger, .ctm-template-manage { border: 0; background: transparent; padding: 6px 0; color: var(--brand, #0f6bb4); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ctm-template-options { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; padding: 10px 0 0; font-size: 13px; color: var(--muted, #526570); }
+.ctm-template-options label { display: grid; gap: 5px; width: min(100%, 340px); }
+.ctm-template-options select { min-width: 0; }
 .ctm-additional-fields {
   grid-column: 1 / -1;
   display: grid;
@@ -974,6 +979,7 @@ button.dropdown-item {
   .transaction-modal .ctm-mode-switch button.active { color: #075e69; }
   .transaction-modal .form-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .ctm-amount-field { order: -3; }
+  .ctm-template-name { order: -4; }
   .ctm-source-field { order: -2; }
   .ctm-destination-field { order: -1; }
   .transaction-modal .form-label { margin-bottom: 6px; font-size: 13px; }

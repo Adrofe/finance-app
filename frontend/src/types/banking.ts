@@ -32,8 +32,23 @@ export type CreateTransactionRequest = {
   typeId?: number;
 };
 
+export type TransactionTemplateMode = 'EXPENSE' | 'INCOME' | 'TRANSFER';
+export type TransactionTemplate = {
+  id: number;
+  name: string;
+  mode: TransactionTemplateMode;
+  amount: number | null;
+  sourceAccountId?: number | null;
+  destinationAccountId?: number | null;
+  categoryId?: number | null;
+  merchantId?: number | null;
+  description?: string | null;
+  tagIds: number[];
+};
+export type TransactionTemplateRequest = Omit<TransactionTemplate, 'id'>;
+
 export type AppTab = 'banking' | 'investments' | 'wealth';
-export type BankingSubTab = 'dashboard' | 'accounts' | 'transactions' | 'budget' | 'import' | 'merchants' | 'tags' | 'taxes';
+export type BankingSubTab = 'dashboard' | 'accounts' | 'transactions' | 'templates' | 'budget' | 'import' | 'merchants' | 'tags' | 'taxes';
 
 export type BankFormat = 'INTERNAL' | 'SANTANDER' | 'BBVA' | 'ING' | 'IMAGIN';
 
