@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -24,6 +25,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import es.triana.company.banking.model.api.PagedResponse;
 import es.triana.company.banking.model.api.TransactionDTO;
 import es.triana.company.banking.model.api.TransactionFilterRequest;
 import es.triana.company.banking.model.db.Account;
@@ -214,6 +216,17 @@ class TransactionServiceTest {
         when(transactionStatusRepository.findById(statusId)).thenReturn(Optional.of(buildStatus(statusId)));
     }
 
+    private void stubTransactionSaves() {
+        AtomicLong nextId = new AtomicLong(TRANSACTION_ID);
+        when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> {
+            Transaction transaction = invocation.getArgument(0);
+            if (transaction.getId() == null) {
+                transaction.setId(nextId.getAndIncrement());
+            }
+            return transaction;
+        });
+    }
+
     // =========================================================================
     // createTransaction
     // =========================================================================
@@ -225,20 +238,29 @@ class TransactionServiceTest {
         @DisplayName("should create transaction with valid data")
         void createValidTransaction() {
             TransactionDTO dto = buildValidDto();
-            Transaction saved = buildTransaction(TRANSACTION_ID, TENANT_ID);
+            dto.setAmount(-250.0);
             stubBothAccounts();
             stubCategoryLookup(CATEGORY_ID);
             stubMerchantLookup(MERCHANT_ID);
             stubStatusLookup(STATUS_ID);
             when(transactionRepository.existsByTenantIdAndExternalTxId(TENANT_ID, "EXT-001")).thenReturn(false);
-            when(transactionRepository.save(any(Transaction.class))).thenReturn(saved);
+            stubTransactionSaves();
 
             TransactionDTO result = transactionService.createTransaction(dto, TENANT_ID);
 
             assertNotNull(result);
-            assertEquals(250.0, result.getAmount());
+            assertEquals(-250.0, result.getAmount());
             assertEquals("EUR", result.getCurrency());
-            verify(transactionRepository).save(any(Transaction.class));
+            ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+            verify(transactionRepository, times(3)).save(captor.capture());
+            Transaction source = captor.getAllValues().get(0);
+            Transaction mirror = captor.getAllValues().get(1);
+            assertSame(source, captor.getAllValues().get(2));
+            assertEquals(SOURCE_ACCOUNT_ID, source.getSourceAccount().getId());
+            assertEquals(DESTINATION_ACCOUNT_ID, mirror.getSourceAccount().getId());
+            assertEquals(source.getAmount().negate(), mirror.getAmount());
+            assertEquals(source.getId(), mirror.getLinkedTransactionId());
+            assertEquals(mirror.getId(), source.getLinkedTransactionId());
         }
 
         @Test
@@ -267,20 +289,19 @@ class TransactionServiceTest {
         void normalizeCurrencyToUppercase() {
             TransactionDTO dto = buildValidDto();
             dto.setCurrency("eur");
-            Transaction saved = buildTransaction(TRANSACTION_ID, TENANT_ID);
 
             stubBothAccounts();
             stubCategoryLookup(CATEGORY_ID);
             stubMerchantLookup(MERCHANT_ID);
             stubStatusLookup(STATUS_ID);
             when(transactionRepository.existsByTenantIdAndExternalTxId(TENANT_ID, "EXT-001")).thenReturn(false);
-            when(transactionRepository.save(any(Transaction.class))).thenReturn(saved);
+            stubTransactionSaves();
 
             transactionService.createTransaction(dto, TENANT_ID);
 
             ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
-            verify(transactionRepository).save(captor.capture());
-            assertEquals("EUR", captor.getValue().getCurrency());
+            verify(transactionRepository, times(3)).save(captor.capture());
+            assertTrue(captor.getAllValues().stream().allMatch(transaction -> "EUR".equals(transaction.getCurrency())));
         }
 
         @Test
@@ -288,7 +309,6 @@ class TransactionServiceTest {
         void createTransactionWithTags() {
             TransactionDTO dto = buildValidDto();
             dto.setTagIds(List.of(TAG_ID));
-            Transaction saved = buildTransaction(TRANSACTION_ID, TENANT_ID);
 
             stubBothAccounts();
             stubCategoryLookup(CATEGORY_ID);
@@ -296,13 +316,14 @@ class TransactionServiceTest {
             stubTagLookup(TAG_ID);
             stubStatusLookup(STATUS_ID);
             when(transactionRepository.existsByTenantIdAndExternalTxId(TENANT_ID, "EXT-001")).thenReturn(false);
-            when(transactionRepository.save(any(Transaction.class))).thenReturn(saved);
+            stubTransactionSaves();
 
             transactionService.createTransaction(dto, TENANT_ID);
 
             ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
-            verify(transactionRepository).save(captor.capture());
-            assertEquals(List.of(TAG_ID), captor.getValue().getTags().stream().map(Tag::getId).sorted().toList());
+            verify(transactionRepository, times(3)).save(captor.capture());
+            assertTrue(captor.getAllValues().stream().allMatch(transaction ->
+                    transaction.getTags().stream().map(Tag::getId).toList().equals(List.of(TAG_ID))));
         }
 
         // --- Validation: null payload ---
@@ -537,20 +558,19 @@ class TransactionServiceTest {
         void defaultStatusId() {
             TransactionDTO dto = buildValidDto();
             dto.setStatusId(null);
-            Transaction saved = buildTransaction(TRANSACTION_ID, TENANT_ID);
 
             stubBothAccounts();
             stubCategoryLookup(CATEGORY_ID);
             stubMerchantLookup(MERCHANT_ID);
             stubStatusLookup(STATUS_ID);
             when(transactionRepository.existsByTenantIdAndExternalTxId(TENANT_ID, "EXT-001")).thenReturn(false);
-            when(transactionRepository.save(any(Transaction.class))).thenReturn(saved);
+            stubTransactionSaves();
 
             transactionService.createTransaction(dto, TENANT_ID);
 
             ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
-            verify(transactionRepository).save(captor.capture());
-            assertEquals(STATUS_ID, captor.getValue().getStatus().getId());
+            verify(transactionRepository, times(3)).save(captor.capture());
+            assertTrue(captor.getAllValues().stream().allMatch(transaction -> STATUS_ID.equals(transaction.getStatus().getId())));
         }
 
         @Test
@@ -614,16 +634,14 @@ class TransactionServiceTest {
         @DisplayName("should update balance for both accounts in transfer")
         void updateBalanceForTransfer() {
             TransactionDTO dto = buildValidDto();
-            dto.setAmount(200.0);
-            Transaction saved = buildTransaction(TRANSACTION_ID, TENANT_ID);
-            saved.setAmount(BigDecimal.valueOf(200.0));
+            dto.setAmount(-200.0);
 
             stubBothAccounts();
             stubCategoryLookup(CATEGORY_ID);
             stubMerchantLookup(MERCHANT_ID);
             stubStatusLookup(STATUS_ID);
             when(transactionRepository.existsByTenantIdAndExternalTxId(TENANT_ID, "EXT-001")).thenReturn(false);
-            when(transactionRepository.save(any(Transaction.class))).thenReturn(saved);
+            stubTransactionSaves();
 
             transactionService.createTransaction(dto, TENANT_ID);
 
@@ -830,7 +848,7 @@ class TransactionServiceTest {
             when(transactionRepository.findAll(any(TransactionSpecification.class), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of(mirror, older), PageRequest.of(0, 2), 2));
 
-            var result = transactionService.searchTransactions(new TransactionFilterRequest(), TENANT_ID);
+            PagedResponse<TransactionDTO> result = transactionService.searchTransactions(new TransactionFilterRequest(), TENANT_ID);
             assertEquals(0, new BigDecimal("540.00").compareTo(result.getContent().get(0).getBalanceAfter()));
             assertEquals(0, new BigDecimal("1080.00").compareTo(result.getContent().get(1).getBalanceAfter()));
 
@@ -1028,14 +1046,14 @@ class TransactionServiceTest {
         void updateBalanceWhenConvertingToTransfer() {
             TransactionDTO dto = buildValidDto();
             dto.setDestinationAccountId(DESTINATION_ACCOUNT_ID);
-            dto.setAmount(150.0);
+            dto.setAmount(-150.0);
             
             Transaction existing = buildTransaction(TRANSACTION_ID, TENANT_ID);
             existing.setAmount(BigDecimal.valueOf(150.0));
             existing.setDestinationAccount(null); // Was simple transaction
             
             Transaction saved = buildTransaction(TRANSACTION_ID, TENANT_ID);
-            saved.setAmount(BigDecimal.valueOf(150.0));
+            saved.setAmount(BigDecimal.valueOf(-150.0));
             saved.setDestinationAccount(buildAccount(DESTINATION_ACCOUNT_ID, TENANT_ID)); // Now transfer
 
             when(transactionRepository.findByIdAndTenantId(TRANSACTION_ID, TENANT_ID))
@@ -1050,9 +1068,7 @@ class TransactionServiceTest {
 
             transactionService.updateTransaction(TRANSACTION_ID, dto, TENANT_ID);
 
-                // The source account receives the same delta twice:
-                // once to revert the original simple transaction, and once to apply the new transfer.
-                verify(accountsService, times(2)).updateAccountBalances(
+            verify(accountsService, times(2)).updateAccountBalances(
                 eq(SOURCE_ACCOUNT_ID), 
                 eq(TENANT_ID), 
                 eq(BigDecimal.valueOf(-150.0)),
@@ -1144,7 +1160,7 @@ class TransactionServiceTest {
         @DisplayName("should revert balance for both accounts when deleting transfer")
         void revertBalanceOnDeleteTransfer() {
             Transaction tx = buildTransaction(TRANSACTION_ID, TENANT_ID);
-            tx.setAmount(BigDecimal.valueOf(500.0));
+            tx.setAmount(BigDecimal.valueOf(-500.0));
             
             when(transactionRepository.findByIdAndTenantId(TRANSACTION_ID, TENANT_ID))
                     .thenReturn(Optional.of(tx));
@@ -1478,20 +1494,19 @@ class TransactionServiceTest {
         @DisplayName("create enforces tenantId on the persisted entity")
         void createEnforcesTenant() {
             TransactionDTO dto = buildValidDto();
-            Transaction saved = buildTransaction(TRANSACTION_ID, TENANT_ID);
 
             stubBothAccounts();
             stubCategoryLookup(CATEGORY_ID);
             stubMerchantLookup(MERCHANT_ID);
             stubStatusLookup(STATUS_ID);
             when(transactionRepository.existsByTenantIdAndExternalTxId(TENANT_ID, "EXT-001")).thenReturn(false);
-            when(transactionRepository.save(any(Transaction.class))).thenReturn(saved);
+            stubTransactionSaves();
 
             transactionService.createTransaction(dto, TENANT_ID);
 
             ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
-            verify(transactionRepository).save(captor.capture());
-            assertEquals(TENANT_ID, captor.getValue().getTenantId());
+            verify(transactionRepository, times(3)).save(captor.capture());
+            assertTrue(captor.getAllValues().stream().allMatch(transaction -> TENANT_ID.equals(transaction.getTenantId())));
         }
 
         @Test
