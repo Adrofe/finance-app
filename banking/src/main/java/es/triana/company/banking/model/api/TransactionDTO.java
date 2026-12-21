@@ -2,6 +2,7 @@ package es.triana.company.banking.model.api;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import java.util.List;
 
 import lombok.AllArgsConstructor;
@@ -20,6 +21,7 @@ public class TransactionDTO {
     private LocalDateTime bookingDate;
     private LocalDateTime valueDate;
     private Double amount;
+    private BigDecimal balanceAfter;
     private String currency;
     private String description;
     private Long merchantId;

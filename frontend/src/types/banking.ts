@@ -5,6 +5,7 @@ export type Transaction = {
   bookingDate?: string;
   valueDate?: string;
   amount?: number;
+  balanceAfter?: number | null;
   currency?: string;
   description?: string;
   merchantId?: number;
