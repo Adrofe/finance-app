@@ -7,6 +7,7 @@ import { EditTransactionTaxModal } from './EditTransactionTaxModal';
 import { BatchTransactionModal } from './BatchTransactionModal';
 import { getCategoryVisual, getInstitutionLogo, getMerchantLogo } from '../constants/visualConfig';
 import { deleteTransaction, searchTransactions, type TransactionsSearchRequest } from '../services/transactionsService';
+import { FINANCE_EVENTS } from '../events/financeEvents';
 import { TransactionEditableRow } from './TransactionEditableRow';
 import {
   TransactionsFiltersPanel,
@@ -179,6 +180,12 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
   const [loadingPage,     setLoadingPage]       = useState(false);
   const [pageError,       setPageError]         = useState('');
   const [refreshTick,     setRefreshTick]       = useState(0);
+
+  useEffect(() => {
+    const handleTransactionsUpdated = () => setRefreshTick(current => current + 1);
+    window.addEventListener(FINANCE_EVENTS.TRANSACTIONS_UPDATED, handleTransactionsUpdated);
+    return () => window.removeEventListener(FINANCE_EVENTS.TRANSACTIONS_UPDATED, handleTransactionsUpdated);
+  }, []);
 
   const activeFilters  = countActiveFilters(filters);
   const highlightedItems = highlightTransactionId != null
@@ -554,7 +561,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                     isSelected={isSelected}
                     onToggleSelect={toggleSelect}
                     onDelete={() => setConfirm({ mode: 'single', tx })}
-                    onRefresh={() => { if (onRefresh) onRefresh(); }}
+                    onRefresh={handleSuccess}
                     onExitEdit={() => setEditingId(null)}
                   />
                 );
