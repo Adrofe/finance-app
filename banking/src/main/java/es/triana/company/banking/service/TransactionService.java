@@ -3,7 +3,9 @@ package es.triana.company.banking.service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.math.BigDecimal;
 
@@ -11,6 +13,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 import es.triana.company.banking.model.api.PagedResponse;
 import es.triana.company.banking.model.api.TransactionFilterRequest;
@@ -164,13 +168,16 @@ public class TransactionService {
                 .toList();
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<TransactionDTO> getTransactionsByTenant(Long tenantId) {
         if (tenantId == null) {
             throw new TransactionValidationException("Tenant id is required");
         }
 
-        return transactionRepository.findAllByTenantIdOrderByBookingDateDescIdDesc(tenantId).stream()
-                .map(transactionMapper::toDto)
+        List<Transaction> transactions = transactionRepository.findAllByTenantIdOrderByBookingDateDescIdDesc(tenantId);
+        Map<Long, BigDecimal> balances = calculateBalancesAfter(transactions, tenantId);
+        return transactions.stream()
+                .map(transaction -> toDtoWithBalance(transaction, balances))
                 .toList();
     }
 
@@ -406,6 +413,7 @@ public class TransactionService {
                 .sum();
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PagedResponse<TransactionDTO> searchTransactions(TransactionFilterRequest filter, Long tenantId) {
         if (tenantId == null) {
             throw new TransactionValidationException("Tenant id is required");
@@ -429,10 +437,53 @@ public class TransactionService {
 
         PageRequest pageRequest = PageRequest.of(page, size, sort);
         TransactionSpecification spec = new TransactionSpecification(filter, tenantId);
-        Page<TransactionDTO> resultPage = transactionRepository.findAll(spec, pageRequest)
-                .map(transactionMapper::toDto);
+        Page<Transaction> transactions = transactionRepository.findAll(spec, pageRequest);
+        if (transactions.isEmpty()) {
+            return PagedResponse.from(transactions.map(transactionMapper::toDto));
+        }
+        Map<Long, BigDecimal> balances = calculateBalancesAfter(
+                transactionRepository.findAllByTenantIdOrderByBookingDateDescIdDesc(tenantId), tenantId);
+        Page<TransactionDTO> resultPage = transactions.map(transaction -> toDtoWithBalance(transaction, balances));
 
         return PagedResponse.from(resultPage);
+    }
+
+    private TransactionDTO toDtoWithBalance(Transaction transaction, Map<Long, BigDecimal> balances) {
+        TransactionDTO dto = transactionMapper.toDto(transaction);
+        dto.setBalanceAfter(balances.get(transaction.getId()));
+        return dto;
+    }
+
+    private Map<Long, BigDecimal> calculateBalancesAfter(List<Transaction> transactions, Long tenantId) {
+        Map<Long, BigDecimal> currentBalances = new HashMap<>();
+        for (Account account : accountsRepository.findByTenantId(tenantId)) {
+            if (account.getLastBalanceReal() != null) {
+                currentBalances.put(account.getId(), account.getLastBalanceReal());
+            }
+        }
+
+        Map<Long, BigDecimal> balancesAfter = new HashMap<>();
+        for (Transaction transaction : transactions) {
+            Long accountId = transaction.getSourceAccount().getId();
+            BigDecimal balance = currentBalances.get(accountId);
+            if (balance != null) {
+                balancesAfter.put(transaction.getId(), balance);
+            }
+            if (transaction.getStatus() != null && "PENDING".equalsIgnoreCase(transaction.getStatus().getCode())) {
+                continue;
+            }
+            if (balance != null) {
+                currentBalances.put(accountId, balance.subtract(transaction.getAmount()));
+            }
+            if (transaction.getDestinationAccount() != null && transaction.getLinkedTransactionId() == null) {
+                Long destinationId = transaction.getDestinationAccount().getId();
+                BigDecimal destinationBalance = currentBalances.get(destinationId);
+                if (destinationBalance != null) {
+                    currentBalances.put(destinationId, destinationBalance.add(transaction.getAmount()));
+                }
+            }
+        }
+        return balancesAfter;
     }
 
     public List<TransactionDTO> getTransactionsByCategory(Long categoryId, Long tenantId) {
