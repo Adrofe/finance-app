@@ -20,8 +20,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.Spy;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import es.triana.company.banking.model.api.TransactionDTO;
+import es.triana.company.banking.model.api.TransactionFilterRequest;
 import es.triana.company.banking.model.db.Account;
 import es.triana.company.banking.model.db.Category;
 import es.triana.company.banking.model.db.Merchant;
@@ -34,6 +38,7 @@ import es.triana.company.banking.repository.CategoryRepository;
 import es.triana.company.banking.repository.MerchantRepository;
 import es.triana.company.banking.repository.TagRepository;
 import es.triana.company.banking.repository.TransactionRepository;
+import es.triana.company.banking.repository.TransactionSpecification;
 import es.triana.company.banking.repository.TransactionStatusRepository;
 import es.triana.company.banking.repository.TransactionTypeRepository;
 import es.triana.company.banking.service.exception.TransactionConflictException;
@@ -781,6 +786,81 @@ class TransactionServiceTest {
             List<TransactionDTO> result = transactionService.getTransactionsByTenant(TENANT_ID);
 
             assertEquals(2, result.size());
+        }
+
+        @Test
+        @DisplayName("reconstructs real balances across accounts, linked transfers and pending transactions")
+        void reconstructsBalancesIndependentlyOfSearchFilters() {
+            Account source = buildAccount(SOURCE_ACCOUNT_ID, TENANT_ID);
+            source.setLastBalanceReal(new BigDecimal("1020.00"));
+            Account destination = buildAccount(DESTINATION_ACCOUNT_ID, TENANT_ID);
+            destination.setLastBalanceReal(new BigDecimal("540.00"));
+
+            Transaction newest = buildTransaction(105L, TENANT_ID);
+            newest.setSourceAccount(source);
+            newest.setDestinationAccount(null);
+            newest.setAmount(new BigDecimal("-20.00"));
+
+            Transaction mirror = buildTransaction(104L, TENANT_ID);
+            mirror.setSourceAccount(destination);
+            mirror.setDestinationAccount(null);
+            mirror.setAmount(new BigDecimal("40.00"));
+            mirror.setLinkedTransactionId(103L);
+
+            Transaction transfer = buildTransaction(103L, TENANT_ID);
+            transfer.setSourceAccount(source);
+            transfer.setDestinationAccount(destination);
+            transfer.setAmount(new BigDecimal("-40.00"));
+            transfer.setLinkedTransactionId(104L);
+
+            Transaction pending = buildTransaction(102L, TENANT_ID);
+            pending.setSourceAccount(source);
+            pending.setDestinationAccount(null);
+            pending.setAmount(new BigDecimal("-5.00"));
+            pending.setStatus(TransactionStatus.builder().id(2L).code("PENDING").build());
+
+            Transaction older = buildTransaction(101L, TENANT_ID);
+            older.setSourceAccount(source);
+            older.setDestinationAccount(null);
+            older.setAmount(new BigDecimal("80.00"));
+
+            List<Transaction> history = List.of(newest, mirror, transfer, pending, older);
+            when(accountsRepository.findByTenantId(TENANT_ID)).thenReturn(List.of(source, destination));
+            when(transactionRepository.findAllByTenantIdOrderByBookingDateDescIdDesc(TENANT_ID)).thenReturn(history);
+            when(transactionRepository.findAll(any(TransactionSpecification.class), any(Pageable.class)))
+                    .thenReturn(new PageImpl<>(List.of(mirror, older), PageRequest.of(0, 2), 2));
+
+            var result = transactionService.searchTransactions(new TransactionFilterRequest(), TENANT_ID);
+            assertEquals(0, new BigDecimal("540.00").compareTo(result.getContent().get(0).getBalanceAfter()));
+            assertEquals(0, new BigDecimal("1080.00").compareTo(result.getContent().get(1).getBalanceAfter()));
+
+            List<TransactionDTO> all = transactionService.getTransactionsByTenant(TENANT_ID);
+            assertEquals(0, new BigDecimal("1020.00").compareTo(all.get(0).getBalanceAfter()));
+            assertEquals(0, new BigDecimal("1040.00").compareTo(all.get(2).getBalanceAfter()));
+            assertEquals(0, new BigDecimal("1080.00").compareTo(all.get(3).getBalanceAfter()));
+        }
+
+        @Test
+        @DisplayName("reverses legacy transfers when reconstructing destination account history")
+        void reconstructsLegacyTransferDestinationBalance() {
+            Account source = buildAccount(SOURCE_ACCOUNT_ID, TENANT_ID);
+            Account destination = buildAccount(DESTINATION_ACCOUNT_ID, TENANT_ID);
+            source.setLastBalanceReal(new BigDecimal("900.00"));
+            destination.setLastBalanceReal(new BigDecimal("600.00"));
+            Transaction transfer = buildTransaction(102L, TENANT_ID);
+            transfer.setSourceAccount(source);
+            transfer.setDestinationAccount(destination);
+            transfer.setAmount(new BigDecimal("-100.00"));
+            Transaction olderDestination = buildTransaction(101L, TENANT_ID);
+            olderDestination.setSourceAccount(destination);
+            olderDestination.setDestinationAccount(null);
+            olderDestination.setAmount(new BigDecimal("10.00"));
+            when(accountsRepository.findByTenantId(TENANT_ID)).thenReturn(List.of(source, destination));
+            when(transactionRepository.findAllByTenantIdOrderByBookingDateDescIdDesc(TENANT_ID))
+                    .thenReturn(List.of(transfer, olderDestination));
+
+            List<TransactionDTO> result = transactionService.getTransactionsByTenant(TENANT_ID);
+            assertEquals(0, new BigDecimal("500.00").compareTo(result.get(1).getBalanceAfter()));
         }
 
         @Test
