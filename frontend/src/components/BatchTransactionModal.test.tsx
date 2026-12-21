@@ -39,12 +39,13 @@ describe('BatchTransactionModal', () => {
     render(<BatchTransactionModal accessToken="test" onClose={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: /Personalizado/ }));
 
-    const templateSelect = await screen.findByLabelText('Plantilla');
+    await screen.findByRole('option', { name: /Compra semanal/ });
+    const templateSelect = screen.getByLabelText('Plantilla');
     expect(within(templateSelect).queryByRole('option', { name: /Traspaso/ })).toBeNull();
     fireEvent.change(templateSelect, { target: { value: '1' } });
     fireEvent.click(screen.getByRole('button', { name: '+ Añadir plantilla' }));
 
-    const table = document.querySelector('.btm-table--flex')!;
+    const table = screen.getByRole('table');
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(3);
     expect((within(rows[2]).getByPlaceholderText('Descripción…') as HTMLInputElement).value).toBe('Compra supermercado');
