@@ -228,6 +228,13 @@
 .tt-amount--neg { color: #dc2626; }
 .tt-amount--pos { color: #16a34a; }
 
+.tt-account-balance {
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
 /* ─── Category badge ─────────────────────────────────────────────────────── */
 
 .tt-td-cat {

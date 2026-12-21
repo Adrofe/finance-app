@@ -667,6 +667,11 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                           {srcAcc.institutionName && (
                             <span className="tt-account-bank">{srcAcc.institutionName}</span>
                           )}
+                          <span className="tt-account-balance" title="Saldo real reconstruido tras esta transacción">
+                            Saldo real: {tx.balanceAfter != null
+                              ? tx.balanceAfter.toLocaleString('es-ES', { style: 'currency', currency: srcAcc.currency || tx.currency || 'EUR' })
+                              : '—'}
+                          </span>
                         </div>
                       </div>
                     ) : <span className="tt-empty-cell">—</span>}

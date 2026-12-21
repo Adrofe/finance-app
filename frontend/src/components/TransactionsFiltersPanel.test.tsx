@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { EMPTY_FILTERS, TransactionsFiltersPanel, applyFilters, type TransactionFilters } from './TransactionsFiltersPanel';
 import { getCategoryVisual } from '../constants/visualConfig';
@@ -16,6 +16,25 @@ vi.mock('../services/transactionsService', async importOriginal => ({
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 describe('transaction filter controls', () => {
+  it('displays the real balance for each source account in normal and edit modes', async () => {
+    vi.mocked(useTransactionCatalogs).mockReturnValue({
+      statusMap: {}, typeMap: {}, categoryMap: {}, categoryCodeMap: {},
+      accountDetailMap: { 1: { id: 1, name: 'Current account', currency: 'EUR' } },
+      tagMap: {}, categories: [], merchants: [], tags: [], accounts: [], types: [], statuses: [], loading: false, accountMap: {},
+    });
+    vi.mocked(searchTransactions).mockResolvedValue({
+      content: [{ id: 1, description: 'Purchase', sourceAccountId: 1, amount: -10, balanceAfter: 1234.56 }],
+      page: 0, size: 25, totalElements: 1, totalPages: 1,
+    });
+
+    render(<TransactionsTable items={[]} accessToken="test" />);
+    const row = (await screen.findByText('Purchase')).closest('tr')!;
+    const formattedBalance = (1234.56).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+    expect(within(row).getByText(/Saldo real:/).textContent).toBe(`Saldo real: ${formattedBalance}`);
+    fireEvent.click(within(row).getByRole('button', { name: 'Editar transacción' }));
+    expect(screen.getByText(/Saldo real:/).textContent).toBe(`Saldo real: ${formattedBalance}`);
+  });
+
   it('supports selecting all visible transactions from the mobile toolbar', async () => {
     vi.mocked(useTransactionCatalogs).mockReturnValue({
       statusMap: {}, typeMap: {}, categoryMap: {}, categoryCodeMap: {}, accountDetailMap: {}, tagMap: {}, categories: [], merchants: [], tags: [], accounts: [], types: [], statuses: [],
