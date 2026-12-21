@@ -10,7 +10,8 @@ import {
 import { createTransaction } from '../services/transactionsService';
 import { dispatchFinanceEvent, FINANCE_EVENTS } from '../events/financeEvents';
 import { getInstitutionLogo, getCategoryVisual, getMerchantLogo, sortCategoryParents } from '../constants/visualConfig';
-import type { TaxType } from '../types/banking';
+import type { TaxType, TransactionTemplate } from '../types/banking';
+import { fetchTransactionTemplates } from '../services/transactionTemplatesService';
 import { isAccountActive } from '../types/account';
 import axios from 'axios';
 import './BatchTransactionModal.css';
@@ -129,6 +130,10 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
   const [txnTypes, setTxnTypes]     = useState<TransactionType[]>([]);
   const [tags, setTags]             = useState<Tag[]>([]);
   const [merchants, setMerchants]   = useState<Merchant[]>([]);
+  const [templates, setTemplates]   = useState<TransactionTemplate[]>([]);
+  const [templatesLoading, setTemplatesLoading] = useState(false);
+  const [templatesError, setTemplatesError] = useState('');
+  const [selectedTemplateId, setSelectedTemplateId] = useState<number | ''>('');
 
   // ── Shared config
   const [accountId, setAccountId] = useState<number | ''>('');
@@ -180,6 +185,18 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
 
   const lastNetRef = useRef<HTMLInputElement | null>(null);
 
+  const loadTemplates = useCallback(async () => {
+    setTemplatesLoading(true);
+    setTemplatesError('');
+    try {
+      setTemplates(await fetchTransactionTemplates(accessToken));
+    } catch {
+      setTemplatesError('No se pudieron cargar las plantillas.');
+    } finally {
+      setTemplatesLoading(false);
+    }
+  }, [accessToken]);
+
   // ── Load catalogs ─────────────────────────────────────────────────────────
   useEffect(() => {
     async function load() {
@@ -204,6 +221,10 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
     }
     load();
   }, [accessToken]);
+
+  useEffect(() => {
+    void loadTemplates();
+  }, [loadTemplates]);
 
   // ── Close dropdowns on outside click ─────────────────────────────────────
   useEffect(() => {
@@ -353,6 +374,22 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
       return [...prev, makeBlankFlexRow(lastDate)];
     });
   }, []);
+
+  const addTemplateRow = () => {
+    const template = templates.find(item => item.id === selectedTemplateId);
+    if (!template || template.mode === 'TRANSFER') return;
+    setFlexRows(prev => {
+      const newRow = makeBlankFlexRow(prev[prev.length - 1]?.date);
+      return [...prev, {
+        ...newRow,
+        description: template.description ?? '',
+        categoryId: template.categoryId ?? '',
+        merchantId: template.merchantId ?? '',
+        tagIds: [...(template.tagIds ?? [])],
+        net: template.amount == null ? '' : String(template.amount),
+      }];
+    });
+  };
 
   const toggleFlexRowTag = useCallback((rowId: number, tagId: number) => {
     setFlexRows(prev => prev.map(r => {
@@ -757,9 +794,43 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
             <div className="btm-config btm-config--flex">
               {renderAccountDropdown()}
               {renderRoundingConfig()}
+              <div className="btm-field btm-template-field">
+                <label htmlFor="btm-template-select">Plantilla</label>
+                <div className="btm-template-controls">
+                  <select
+                    id="btm-template-select"
+                    className="btm-select"
+                    value={selectedTemplateId}
+                    onChange={e => setSelectedTemplateId(e.target.value === '' ? '' : Number(e.target.value))}
+                    disabled={saving || templatesLoading || templatesError !== ''}
+                  >
+                    <option value="">
+                      {templatesLoading ? 'Cargando plantillas…' : templatesError ? 'Error al cargar plantillas' : templates.some(template => template.mode !== 'TRANSFER') ? 'Selecciona una plantilla' : 'Sin plantillas compatibles'}
+                    </option>
+                    {templates.filter(template => template.mode !== 'TRANSFER').map(template => (
+                      <option key={template.id} value={template.id}>
+                        {template.name} · {template.mode === 'INCOME' ? 'Ingreso' : 'Gasto'}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="btm-btn-add-range"
+                    onClick={addTemplateRow}
+                    disabled={saving || selectedTemplateId === '' || templatesError !== ''}
+                  >
+                    + Añadir plantilla
+                  </button>
+                </div>
+                {templatesError && (
+                  <span className="btm-template-error" role="alert">
+                    {templatesError} <button type="button" onClick={() => void loadTemplates()} disabled={templatesLoading}>Reintentar</button>
+                  </span>
+                )}
+              </div>
               <div className="btm-config-hint">
                 <span>✏️</span>
-                <span>Modo personalizado: cada fila tiene su propia fecha, descripción, categoría, comercio, tags e importes.</span>
+                <span>Modo personalizado: cada fila tiene su propia fecha, descripción, categoría, comercio, tags e importes. La plantilla añade una fila editable; la cuenta sigue siendo común a todas.</span>
               </div>
             </div>
 
