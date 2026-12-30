@@ -5,46 +5,19 @@
   gap: 8px 12px;
 }
 
-.investment-type-filter-label {
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 700;
-}
-
 .investment-type-filter-options {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-.investment-type-filter-button {
-  padding: var(--filter-padding, 7px 11px);
-  border: 1px solid #d5dce5;
-  border-radius: var(--control-radius, 6px);
-  background: #fff;
-  color: #334155;
-  font: inherit;
-  font-size: var(--filter-font-size, 13px);
-  cursor: pointer;
-}
-
-.investment-type-filter-button:hover {
-  border-color: #2563eb;
-}
-
-.investment-type-filter-button.active {
-  border-color: #2563eb;
-  background: #e8f1ff;
-  color: #164b9c;
-}
-
 .investment-type-filter-button:focus-visible {
-  outline: 2px solid var(--control-focus, #2563eb);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
 .investment-type-filter-count {
   margin-left: 6px;
-  color: #64748b;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }

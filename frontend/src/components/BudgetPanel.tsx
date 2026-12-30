@@ -24,6 +24,8 @@ import type {
   BudgetSnapshotDTO,
   BudgetSnapshotLineDTO,
 } from '../types/budget';
+import { CHART_COLORS, CHART_TICK, CHART_TOOLTIP_STYLE } from '../constants/chartTheme';
+import { Icon } from './Icon';
 import './investment-type-filter.css';
 
 /* ── helpers ─────────────────────────────────────────────────────────────── */
@@ -216,7 +218,7 @@ function CreatePlanModal({ accessToken, onClose, onSave, saving, initialPlan }: 
       <div className="modal" style={{ width: 640, maxHeight: '90vh', overflowY: 'auto' }}>
         <div className="modal-header">
           <h4>{initialPlan ? 'Editar plan de presupuesto' : 'Nuevo plan de presupuesto'}</h4>
-          <button type="button" className="btn icon-btn" onClick={onClose} aria-label="Cerrar">✕</button>
+          <button type="button" className="btn icon-btn" onClick={onClose} aria-label="Cerrar"><Icon name="close" /></button>
         </div>
         <div className="modal-body" style={{ display: 'block', padding: '20px 24px' }}>
           <div className="bdg-form-grid">
@@ -282,12 +284,12 @@ function CreatePlanModal({ accessToken, onClose, onSave, saving, initialPlan }: 
                 type="button"
                 className={`bdg-line-tab ${lineTab === 'EXPENSE' ? 'active' : ''}`}
                 onClick={() => setLineTab('EXPENSE')}
-              >💸 Gastos ({lines.filter(l => l.lineType === 'EXPENSE').length})</button>
+              ><Icon name="receipt" /> Gastos ({lines.filter(l => l.lineType === 'EXPENSE').length})</button>
               <button
                 type="button"
                 className={`bdg-line-tab ${lineTab === 'INCOME' ? 'active' : ''}`}
                 onClick={() => setLineTab('INCOME')}
-              >💰 Ingresos ({lines.filter(l => l.lineType === 'INCOME').length})</button>
+              ><Icon name="coins" /> Ingresos ({lines.filter(l => l.lineType === 'INCOME').length})</button>
             </div>
             <button type="button" className="btn small" onClick={addLine}>+ Añadir línea</button>
           </div>
@@ -333,7 +335,7 @@ function CreatePlanModal({ accessToken, onClose, onSave, saving, initialPlan }: 
                         {lineTab === 'INCOME' ? 'Ej: Salario' : 'Ej: Alimentación'}
                       </span>
                     )}
-                    <span className="category-trigger-arrow">{isPickerOpen ? '▲' : '▼'}</span>
+                    <span className="category-trigger-arrow"><Icon name={isPickerOpen ? 'chevron-up' : 'chevron-down'} /></span>
                   </button>
 
                   <input
@@ -354,7 +356,7 @@ function CreatePlanModal({ accessToken, onClose, onSave, saving, initialPlan }: 
                     className="btn icon-btn danger"
                     onClick={() => removeLine(line._idx)}
                     aria-label="Eliminar línea"
-                  >✕</button>
+                  ><Icon name="close" /></button>
                 </div>
               );
             })}
@@ -377,11 +379,11 @@ function CreatePlanModal({ accessToken, onClose, onSave, saving, initialPlan }: 
                     type="button"
                     className="category-picker-close"
                     onClick={() => { setActivePickerIdx(null); setCategorySearch(''); }}
-                  >×</button>
+                  ><Icon name="close" /></button>
                 </div>
 
                 <div className="category-picker-search-bar">
-                  <span className="category-search-icon">🔍</span>
+                  <span className="category-search-icon"><Icon name="search" /></span>
                   <input
                     className="category-search-input"
                     placeholder="Filtrar categorías..."
@@ -390,7 +392,7 @@ function CreatePlanModal({ accessToken, onClose, onSave, saving, initialPlan }: 
                     autoFocus
                   />
                   {categorySearch && (
-                    <button type="button" className="category-search-clear" onClick={() => setCategorySearch('')}>×</button>
+                    <button type="button" className="category-search-clear" onClick={() => setCategorySearch('')}><Icon name="close" /></button>
                   )}
                 </div>
 
@@ -450,7 +452,7 @@ function CreatePlanModal({ accessToken, onClose, onSave, saving, initialPlan }: 
           {error && <p className="bdg-form-error">{error}</p>}
 
           <div className="bdg-modal-actions">
-            <button type="button" className="btn" onClick={onClose}>Cancelar</button>
+            <button type="button" className="btn secondary" onClick={onClose}>Cancelar</button>
             <button type="button" className="btn primary" onClick={handleSubmit} disabled={saving}>
               {saving ? 'Guardando…' : initialPlan ? 'Guardar cambios' : 'Crear plan'}
             </button>
@@ -672,7 +674,7 @@ function PlanDetail({ plan, token, onBack, onEdit, onUnauthorized }: PlanDetailP
     <div className="bdg-detail">
       <div className="bdg-detail-topbar">
         <button type="button" className="btn small" onClick={onBack}>← Volver</button>
-        <button type="button" className="btn small" onClick={() => onEdit(plan)}>✎ Editar plan</button>
+        <button type="button" className="btn small" onClick={() => onEdit(plan)}><Icon name="edit" /> Editar plan</button>
         <div className="bdg-detail-title">
           <h3>{plan.name}</h3>
           {plan.description && <p>{plan.description}</p>}
@@ -733,7 +735,7 @@ function PlanDetail({ plan, token, onBack, onEdit, onUnauthorized }: PlanDetailP
       {loadingSnap && <p className="state">Cargando análisis…</p>}
       {!loadingSnap && !snapshot && (
         <div className="bdg-empty-snap">
-          <span className="bdg-empty-icon">📊</span>
+          <span className="bdg-empty-icon"><Icon name="chart" /></span>
           <p>Aún no hay análisis. Selecciona un rango y pulsa <strong>Calcular</strong>.</p>
         </div>
       )}
@@ -808,7 +810,7 @@ function PlanDetail({ plan, token, onBack, onEdit, onUnauthorized }: PlanDetailP
           {expenseChartData.length > 0 && (
             <div className="bdg-chart-section">
               <div className="bdg-chart-header">
-                <span className="bdg-chart-title">📊 Presupuesto vs Gasto por categoría</span>
+                <span className="bdg-chart-title"><Icon name="chart" /> Presupuesto vs Gasto por categoría</span>
                 <div className="bdg-chart-toggle">
                   <button
                     type="button"
@@ -835,7 +837,7 @@ function PlanDetail({ plan, token, onBack, onEdit, onUnauthorized }: PlanDetailP
               </div>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={expenseChartData} margin={{ top: 8, right: 16, left: 16, bottom: 60 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
+                  <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
                   <XAxis
                     dataKey="name"
                     tick={{ fontSize: 11, fill: 'var(--muted)' }}
@@ -854,15 +856,15 @@ function PlanDetail({ plan, token, onBack, onEdit, onUnauthorized }: PlanDetailP
                         : String(value),
                       name,
                     ]}
-                    contentStyle={{ fontSize: '0.85rem', borderRadius: '8px', border: '1px solid var(--line)' }}
+                    contentStyle={CHART_TOOLTIP_STYLE}
                   />
                   <Legend verticalAlign="top" wrapperStyle={{ fontSize: '0.85rem', paddingBottom: '8px' }} />
-                  <Bar dataKey="Presupuesto" fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={48} onClick={entry => { const item = entry.payload as { key: string; name: string }; setSelectedCategory({ key: item.key, label: item.name }); }} />
+                  <Bar dataKey="Presupuesto" fill={CHART_COLORS.reference} radius={[4, 4, 0, 0]} maxBarSize={48} onClick={entry => { const item = entry.payload as { key: string; name: string }; setSelectedCategory({ key: item.key, label: item.name }); }} />
                   <Bar
                     dataKey="Gastado"
                     radius={[4, 4, 0, 0]}
                     maxBarSize={48}
-                    fill="#ef4444"
+                    fill={CHART_COLORS.main}
                     label={false}
                     onClick={entry => { const item = entry.payload as { key: string; name: string }; setSelectedCategory({ key: item.key, label: item.name }); }}
                   />
@@ -885,13 +887,13 @@ function PlanDetail({ plan, token, onBack, onEdit, onUnauthorized }: PlanDetailP
                 <div className="bdg-trend-chart">
                   <ResponsiveContainer width="100%" height={220}>
                     <LineChart data={trendData} margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
-                      <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                      <YAxis tick={{ fontSize: 11 }} />
+                      <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+                      <XAxis dataKey="name" tick={CHART_TICK} />
+                      <YAxis tick={CHART_TICK} />
                       <Tooltip formatter={value => typeof value === 'number' ? fmt(value, plan.currency) : String(value)} />
                       <Legend />
-                      <Line type="monotone" dataKey="Presupuesto" stroke="#3b82f6" />
-                      <Line type="monotone" dataKey="Gastado" stroke="#ef4444" />
+                      <Line type="monotone" dataKey="Presupuesto" stroke={CHART_COLORS.reference} />
+                      <Line type="monotone" dataKey="Gastado" stroke={CHART_COLORS.main} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -943,7 +945,7 @@ function PlanDetail({ plan, token, onBack, onEdit, onUnauthorized }: PlanDetailP
                 {incomeLines.length > 0 && (
                   <>
                     <div className="bdg-section-divider income">
-                      <span>💰 Ingresos</span>
+                      <span><Icon name="coins" /> Ingresos</span>
                       <div className="bdg-section-kpis">
                         <span className="bdg-kpi-inline">Esperado: <strong>{fmt(displayedTotals.totalExpectedIncome ?? 0, plan.currency)}</strong></span>
                         <span className="bdg-kpi-inline">Recibido: <strong>{fmt(displayedTotals.totalIncome ?? 0, plan.currency)}</strong></span>
@@ -963,7 +965,7 @@ function PlanDetail({ plan, token, onBack, onEdit, onUnauthorized }: PlanDetailP
                 {expenseLines.length > 0 && (
                   <>
                     <div className="bdg-section-divider expense">
-                      <span>💸 Gastos</span>
+                      <span><Icon name="receipt" /> Gastos</span>
                     </div>
                     <div className="bdg-snap-lines">
                       {expenseLines.map(line => (
@@ -1025,7 +1027,7 @@ function PlansGrid({ plans, onSelect, onEdit, onDelete, onSetPrimary, onNew }: P
 
       {plans.length === 0 ? (
         <div className="bdg-empty">
-          <span className="bdg-empty-icon">💰</span>
+          <span className="bdg-empty-icon"><Icon name="coins" /></span>
           <h4>Sin planes de presupuesto</h4>
           <p>Crea un plan para empezar a controlar tus gastos por categoría.</p>
           <button type="button" className="btn primary" onClick={onNew}>Crear primer plan</button>
@@ -1047,7 +1049,7 @@ function PlansGrid({ plans, onSelect, onEdit, onDelete, onSetPrimary, onNew }: P
               }}
             >
               <div className="bdg-card-top">
-                <span className="bdg-card-icon">📋</span>
+                <span className="bdg-card-icon"><Icon name="clipboard" /></span>
                 <span className={`bdg-badge ${plan.active ? 'ok' : ''}`}>
                   {plan.active ? 'Activo' : 'Inactivo'}
                 </span>
@@ -1059,11 +1061,11 @@ function PlansGrid({ plans, onSelect, onEdit, onDelete, onSetPrimary, onNew }: P
                 <span className="bdg-card-currency">{plan.currency}</span>
               </div>
               <div className="bdg-card-stats">
-                <span>💸 {plan.lines.filter(l => l.lineType !== 'INCOME').length} gasto{plan.lines.filter(l => l.lineType !== 'INCOME').length !== 1 ? 's' : ''}
+                <span><Icon name="receipt" /> {plan.lines.filter(l => l.lineType !== 'INCOME').length} gasto{plan.lines.filter(l => l.lineType !== 'INCOME').length !== 1 ? 's' : ''}
                   {new Set(plan.lines.filter(l => l.lineType !== 'INCOME').map(l => l.linePeriod ?? plan.period)).size <= 1 && <> · {fmt(plan.lines.filter(l => l.lineType !== 'INCOME').reduce((s, l) => s + l.budgetAmount, 0), plan.currency)}</>}
                 </span>
                 {plan.lines.some(l => l.lineType === 'INCOME') && (
-                  <span>💰 {plan.lines.filter(l => l.lineType === 'INCOME').length} ingreso{plan.lines.filter(l => l.lineType === 'INCOME').length !== 1 ? 's' : ''}
+                  <span><Icon name="coins" /> {plan.lines.filter(l => l.lineType === 'INCOME').length} ingreso{plan.lines.filter(l => l.lineType === 'INCOME').length !== 1 ? 's' : ''}
                     {new Set(plan.lines.filter(l => l.lineType === 'INCOME').map(l => l.linePeriod ?? plan.period)).size <= 1 && <> · {fmt(plan.lines.filter(l => l.lineType === 'INCOME').reduce((s, l) => s + l.budgetAmount, 0), plan.currency)}</>}
                   </span>
                 )}
@@ -1076,14 +1078,14 @@ function PlansGrid({ plans, onSelect, onEdit, onDelete, onSetPrimary, onNew }: P
                   className="btn icon-btn small"
                   onClick={e => handleEdit(e, plan)}
                   aria-label="Editar plan"
-                >✎</button>
+                ><Icon name="edit" /></button>
                 <button
                   type="button"
                   className="btn icon-btn danger small"
                   onClick={e => handleDelete(e, plan.id)}
                   disabled={deletingId === plan.id}
                   aria-label="Eliminar plan"
-                >🗑</button>
+                ><Icon name="trash" /></button>
               </div>
             </div>
           ))}

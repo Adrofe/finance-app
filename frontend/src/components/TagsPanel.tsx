@@ -10,6 +10,8 @@ import type { Account, Tag, TransactionCategory } from '../services/catalogServi
 import type { Transaction } from '../types/banking';
 import { getCategoryVisual } from '../constants/visualConfig';
 import { dispatchNavigateToTransaction } from '../events/financeEvents';
+import { CHART_COLORS, CHART_SERIES, CHART_TICK } from '../constants/chartTheme';
+import { Icon } from './Icon';
 import './TagsPanel.css';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -58,10 +60,6 @@ function monthLabel(ym: string) {
   return date.toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
 }
 
-const PIE_COLORS = [
-  '#6366f1', '#10b981', '#f59e0b', '#ef4444', '#3b82f6',
-  '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#84cc16',
-];
 
 // ─── Custom tooltip ───────────────────────────────────────────────────────────
 
@@ -71,7 +69,7 @@ function BarTooltip({ active, payload, label }: { active?: boolean; payload?: { 
     <div className="tp-tooltip">
       <p className="tp-tooltip__label">{label}</p>
       {payload.map((p, i) => (
-        <p key={i} className="tp-tooltip__row" style={{ color: p.name === 'Gastos' ? '#ef4444' : '#10b981' }}>
+        <p key={i} className="tp-tooltip__row" style={{ color: p.name === 'Gastos' ? CHART_COLORS.expense : CHART_COLORS.income }}>
           {p.name}: <strong>{fmtFull(Math.abs(p.value))}</strong>
         </p>
       ))}
@@ -499,7 +497,7 @@ export const TagsPanel: React.FC<TagsPanelProps> = ({ token, onUnauthorized }) =
 
         {/* Search */}
         <div className="tp-search-wrap">
-          <span className="tp-search-icon">🔍</span>
+          <span className="tp-search-icon"><Icon name="search" /></span>
           <input
             type="text"
             className="tp-search-input"
@@ -508,14 +506,14 @@ export const TagsPanel: React.FC<TagsPanelProps> = ({ token, onUnauthorized }) =
             onChange={e => setTagSearch(e.target.value)}
           />
           {tagSearch && (
-            <button className="tp-search-clear" onClick={() => setTagSearch('')}>✕</button>
+            <button className="tp-search-clear" onClick={() => setTagSearch('')}><Icon name="close" /></button>
           )}
         </div>
 
         {error && (
           <div className="tp-error">
             <span>{error}</span>
-            <button onClick={() => setError(null)}>✕</button>
+            <button onClick={() => setError(null)}><Icon name="close" /></button>
           </div>
         )}
 
@@ -564,7 +562,7 @@ export const TagsPanel: React.FC<TagsPanelProps> = ({ token, onUnauthorized }) =
                       {savingId === tag.id ? '…' : '✓'}
                     </button>
                     <button className="tp-action-btn tp-action-btn--cancel" onClick={cancelEdit} title="Cancelar">
-                      ✕
+                      <Icon name="close" />
                     </button>
                   </div>
                 ) : (
@@ -579,7 +577,7 @@ export const TagsPanel: React.FC<TagsPanelProps> = ({ token, onUnauthorized }) =
                         onClick={() => startEdit(tag)}
                         title="Renombrar"
                       >
-                        ✏️
+                        <Icon name="edit" />
                       </button>
                       <button
                         className="tp-action-btn tp-action-btn--delete"
@@ -587,7 +585,7 @@ export const TagsPanel: React.FC<TagsPanelProps> = ({ token, onUnauthorized }) =
                         disabled={deletingId === tag.id}
                         title="Borrar"
                       >
-                        {deletingId === tag.id ? '…' : '🗑️'}
+                        {deletingId === tag.id ? '…' : <Icon name="trash" />}
                       </button>
                     </div>
                   </>
@@ -602,7 +600,7 @@ export const TagsPanel: React.FC<TagsPanelProps> = ({ token, onUnauthorized }) =
       <main className="tp-main">
         {!selectedTag ? (
           <div className="tp-empty-state">
-            <span className="tp-empty-state__icon">🏷️</span>
+            <span className="tp-empty-state__icon"><Icon name="tag" /></span>
             <h3>Selecciona una tag</h3>
             <p>Elige una tag de la lista para ver sus análisis, balance y desglose por categoría.</p>
           </div>
@@ -611,7 +609,7 @@ export const TagsPanel: React.FC<TagsPanelProps> = ({ token, onUnauthorized }) =
             {/* Hero */}
             <header className="tp-hero">
               <div className="tp-hero__title-wrap">
-                <span className="tp-hero__icon">🏷️</span>
+                <span className="tp-hero__icon"><Icon name="tag" /></span>
                 <div>
                   <h2 className="tp-hero__name"># {selectedTag.name}</h2>
                   <p className="tp-hero__sub">{tagTx.length} transacciones registradas</p>
@@ -661,13 +659,13 @@ export const TagsPanel: React.FC<TagsPanelProps> = ({ token, onUnauthorized }) =
                     <div className="tp-chart-area">
                       <ResponsiveContainer width="100%" height={220}>
                         <BarChart data={monthlyData} barGap={2}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                          <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                          <YAxis tickFormatter={v => fmt(v)} tick={{ fontSize: 10, fill: '#9ca3af' }} axisLine={false} tickLine={false} width={72} />
+                          <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+                          <XAxis dataKey="month" tick={CHART_TICK} axisLine={false} tickLine={false} />
+                          <YAxis tickFormatter={v => fmt(v)} tick={CHART_TICK} axisLine={false} tickLine={false} width={72} />
                           <Tooltip content={<BarTooltip />} />
                           <Legend wrapperStyle={{ fontSize: 12 }} />
-                          <Bar dataKey="gastos"   name="Gastos"   fill="#ef4444" radius={[4, 4, 0, 0]} />
-                          <Bar dataKey="ingresos" name="Ingresos" fill="#10b981" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="gastos"   name="Gastos"   fill={CHART_COLORS.expense} radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="ingresos" name="Ingresos" fill={CHART_COLORS.income} radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -711,7 +709,7 @@ export const TagsPanel: React.FC<TagsPanelProps> = ({ token, onUnauthorized }) =
                               dataKey="value"
                             >
                               {categoryPieData.map((_, i) => (
-                                <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                                <Cell key={i} fill={CHART_SERIES[i % CHART_SERIES.length]} />
                               ))}
                             </Pie>
                             <Tooltip content={<PieTooltip />} />
@@ -767,7 +765,7 @@ export const TagsPanel: React.FC<TagsPanelProps> = ({ token, onUnauthorized }) =
                                 <div className="tp-breakdown-pct-wrap">
                                   <div
                                     className="tp-breakdown-pct-bar"
-                                    style={{ width: `${Math.min(pct, 100).toFixed(1)}%`, background: PIE_COLORS[i % PIE_COLORS.length] }}
+                                    style={{ width: `${Math.min(pct, 100).toFixed(1)}%`, background: CHART_SERIES[i % CHART_SERIES.length] }}
                                   />
                                   <span className="tp-breakdown-pct-label">{pct.toFixed(1)}%</span>
                                 </div>
@@ -799,7 +797,7 @@ export const TagsPanel: React.FC<TagsPanelProps> = ({ token, onUnauthorized }) =
                           return <span className="tp-category-icon" style={{ color: visual.color, background: `${visual.color}22` }} aria-hidden="true">{visual.emoji}</span>;
                         })()}
                         <span className="tp-category-selected" style={selectedCategory ? { color: categoryVisual(selectedCategory.id).color } : undefined}>{selectedCategory?.name ?? 'Todas las categorías'}</span>
-                        <span className="tp-category-arrow" aria-hidden="true">▾</span>
+                        <span className="tp-category-arrow" aria-hidden="true"><Icon name="chevron-down" /></span>
                       </summary>
                       {categoryDropdownOpen && categoryMenuPosition && createPortal(<div id={categoryMenuId} ref={categoryMenuRef} className="tp-category-menu" style={categoryMenuPosition} role="group" aria-label="Categorías de transacciones">
                         <button type="button" className="tp-category-option" aria-pressed={selectedCategoryId === undefined} onClick={() => selectTransactionCategory(undefined)}>Todas las categorías</button>
@@ -834,7 +832,7 @@ export const TagsPanel: React.FC<TagsPanelProps> = ({ token, onUnauthorized }) =
                             <td>{account?.name ?? (transaction.sourceAccountId != null ? `#${transaction.sourceAccountId}` : '—')}{destination && <span className="tp-transaction-destination"> → {destination.name}</span>}</td>
                             <td>{category?.name ?? 'Sin categoría'}</td>
                             <td className={`tp-transaction-amount ${(transaction.amount ?? 0) < 0 ? 'negative' : 'positive'}`}>{fmtTransactionAmount(transaction.amount, transaction.currency)}</td>
-                            <td>{transaction.id != null && <button type="button" className="tp-transaction-link" title="Ver transacción" aria-label={`Ver transacción ${transaction.description || transaction.id}`} onClick={() => dispatchNavigateToTransaction(transaction.id!)}>↗</button>}</td>
+                            <td>{transaction.id != null && <button type="button" className="tp-transaction-link" title="Ver transacción" aria-label={`Ver transacción ${transaction.description || transaction.id}`} onClick={() => dispatchNavigateToTransaction(transaction.id!)}><Icon name="arrow-right" /></button>}</td>
                           </tr>
                         );
                       })}

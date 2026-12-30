@@ -1,11 +1,7 @@
 /* ─── Panel wrapper ─────────────────────────────────────────────────────────── */
 
 .ttf-panel {
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
   padding: 16px 20px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -62,33 +58,18 @@
 
 /* ─── Label ──────────────────────────────────────────────────────────────── */
 
-.ttf-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #6b7280;
-}
-
 /* ─── Inputs ─────────────────────────────────────────────────────────────── */
 
 .ttf-input {
   height: 32px;
-  padding: 0 10px;
-  border: 1px solid #d1d5db;
-  border-radius: 7px;
-  font-size: 13px;
-  color: #111827;
-  background: #f9fafb;
   outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
   min-width: 0;
 }
 
 .ttf-input:focus {
-  border-color: #6366f1;
-  background: #fff;
-  box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+  border-color: var(--brand-line);
+  background: var(--surface);
+  box-shadow: var(--ring);
 }
 
 .ttf-input--wide {
@@ -107,8 +88,8 @@
 }
 
 .ttf-range-sep {
-  color: #9ca3af;
-  font-size: 14px;
+  color: var(--faint);
+  font-size: var(--fs-md);
   flex-shrink: 0;
 }
 
@@ -133,36 +114,11 @@ input[type="number"].ttf-input {
 
 /* Mode tabs */
 .ttf-date-tabs {
-  display: flex;
-  gap: 2px;
-  background: #f3f4f6;
-  border-radius: 8px;
-  padding: 3px;
   width: fit-content;
 }
 
-.ttf-date-tab {
-  padding: 4px 12px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: #6b7280;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.12s, color 0.12s;
-  white-space: nowrap;
-}
-
 .ttf-date-tab:hover {
-  background: #e5e7eb;
-  color: #374151;
-}
-
-.ttf-date-tab.active {
-  background: #e8f1ff;
-  color: #164b9c;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  background: var(--surface-3);
 }
 
 /* Month picker */
@@ -182,11 +138,11 @@ input[type="number"].ttf-input {
 .ttf-month-nav-btn {
   width: 26px;
   height: 26px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  background: #fff;
-  color: #374151;
-  font-size: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--fs-lg);
   line-height: 1;
   cursor: pointer;
   display: flex;
@@ -196,13 +152,13 @@ input[type="number"].ttf-input {
 }
 
 .ttf-month-nav-btn:hover {
-  background: #f3f4f6;
+  background: var(--surface-2);
 }
 
 .ttf-month-nav-year {
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 700;
-  color: #111827;
+  color: var(--ink);
   min-width: 36px;
   text-align: center;
 }
@@ -214,29 +170,7 @@ input[type="number"].ttf-input {
 }
 
 .ttf-month-cell {
-  padding: 5px 6px;
-  border: 1.5px solid #e5e7eb;
-  border-radius: 6px;
-  background: #f9fafb;
-  color: #374151;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
   text-align: center;
-  transition: all 0.1s;
-}
-
-.ttf-month-cell:hover {
-  border-color: #a5b4fc;
-  background: #eef2ff;
-  color: #4338ca;
-}
-
-.ttf-month-cell.active {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #fff;
-  font-weight: 700;
 }
 
 /* Year list */
@@ -248,29 +182,7 @@ input[type="number"].ttf-input {
 }
 
 .ttf-year-pill {
-  padding: 4px 10px;
-  border: 1.5px solid #e5e7eb;
-  border-radius: 20px;
-  background: #f9fafb;
-  color: #374151;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.1s;
   white-space: nowrap;
-}
-
-.ttf-year-pill:hover {
-  border-color: #a5b4fc;
-  background: #eef2ff;
-  color: #4338ca;
-}
-
-.ttf-year-pill.active {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #fff;
-  font-weight: 700;
 }
 
 /* ─── Checkbox base ───────────────────────────────────────────────────────── */
@@ -278,7 +190,7 @@ input[type="number"].ttf-input {
 .ttf-checkbox {
   width: 14px;
   height: 14px;
-  accent-color: #2563eb;
+  accent-color: var(--brand);
   flex-shrink: 0;
   cursor: pointer;
 }
@@ -312,21 +224,21 @@ input[type="number"].ttf-input {
 .ttf-cat-parent-row {
   display: flex;
   align-items: center;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
-.ttf-cat-parent-row:hover { background: #f3f4f6; }
+.ttf-cat-parent-row:hover { background: var(--surface-2); }
 .ttf-cat-expand {
   width: 30px;
   height: 30px;
   flex: 0 0 30px;
   border: 0;
   background: transparent;
-  color: #64748b;
+  color: var(--muted);
   cursor: pointer;
-  font-size: 15px;
+  font-size: var(--fs-lg);
 }
-.ttf-cat-expand:hover { background: #dceeff; color: #164b9c; }
+.ttf-cat-expand:hover { background: var(--brand-soft); color: var(--brand); }
 
 .ttf-cat-parent {
   display: flex;
@@ -335,11 +247,11 @@ input[type="number"].ttf-input {
   align-items: center;
   gap: 6px;
   padding: 4px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
-  color: #374151;
+  color: var(--ink-2);
   user-select: none;
 }
 
@@ -348,8 +260,8 @@ input[type="number"].ttf-input {
 }
 
 .ttf-cat-count {
-  font-size: 11px;
-  color: #9ca3af;
+  font-size: var(--fs-2xs);
+  color: var(--faint);
   font-weight: 400;
 }
 
@@ -365,17 +277,17 @@ input[type="number"].ttf-input {
   align-items: center;
   gap: 6px;
   padding: 3px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: 12.5px;
-  color: #4b5563;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
   user-select: none;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .ttf-cat-child:hover {
-  background: #f3f4f6;
+  background: var(--surface-2);
 }
 
 .ttf-cat-standalone {
@@ -383,23 +295,23 @@ input[type="number"].ttf-input {
   align-items: center;
   gap: 6px;
   padding: 4px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: 13px;
-  color: #374151;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
   user-select: none;
 }
 
 .ttf-cat-standalone:hover {
-  background: #f3f4f6;
+  background: var(--surface-2);
 }
 
 .ttf-cat-parent-row.ttf-cat--selected,
 .ttf-cat-child.ttf-cat--selected,
 .ttf-cat-standalone.ttf-cat--selected,
 .ttf-cat-parent-row.ttf-cat--partial {
-  background: #e8f1ff;
-  color: #164b9c;
+  background: var(--brand-soft);
+  color: var(--brand);
 }
 
 /* ─── Chip list ────────────────────────────────────────────────────────────── */
@@ -420,38 +332,8 @@ input[type="number"].ttf-input {
 /* ─── Chip (toggle button style) ─────────────────────────────────────────── */
 
 .ttf-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 20px;
-  border: 1.5px solid #e5e7eb;
-  background: #f9fafb;
-  color: #374151;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
   user-select: none;
-  transition: all 0.12s;
   white-space: nowrap;
-}
-
-.ttf-chip:hover {
-  border-color: #a5b4fc;
-  background: #eef2ff;
-  color: #4338ca;
-}
-
-.ttf-chip--on {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #fff;
-  font-weight: 600;
-}
-
-.ttf-chip--on:hover {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
-  color: #fff;
 }
 
 /* Category emoji */
@@ -461,40 +343,20 @@ input[type="number"].ttf-input {
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 4px;
-  font-size: 15px;
+  border-radius: var(--radius-xs);
+  font-size: var(--fs-lg);
   line-height: 1;
   flex-shrink: 0;
 }
 .ttf-cat-emoji--child {
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 
 /* ─── Status chip (styled badge) ─────────────────────────────────────────── */
 
 .ttf-status-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 20px;
-  border: 1.5px solid #e5e7eb;
-  background: #f9fafb;
-  color: #374151;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  cursor: pointer;
   user-select: none;
-  transition: all 0.12s;
   white-space: nowrap;
-}
-
-.ttf-status-chip:hover {
-  border-color: #a5b4fc;
-  background: #eef2ff;
-  color: #4338ca;
 }
 
 .ttf-status-dot {
@@ -508,35 +370,8 @@ input[type="number"].ttf-input {
 /* ─── Type chip (colored badge) ──────────────────────────────────────────── */
 
 .ttf-type-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 10px;
-  border-radius: 7px;
-  border: 1.5px solid #e5e7eb;
-  background: #f9fafb;
-  color: #374151;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  cursor: pointer;
   user-select: none;
-  transition: all 0.12s;
   white-space: nowrap;
-}
-
-.ttf-type-chip:hover {
-  border-color: #a5b4fc;
-  background: #eef2ff;
-  color: #4338ca;
-}
-
-.ttf-type-chip.ttf-type-chip--on,
-.ttf-type-chip.ttf-type-chip--on:hover {
-  border-color: #2563eb;
-  background: #e8f1ff;
-  color: #164b9c;
-  font-weight: 700;
 }
 
 .ttf-selection-check {
@@ -547,22 +382,20 @@ input[type="number"].ttf-input {
 
 .ttf-tags-picker { position: relative; width: min(100%, 360px); }
 .ttf-tags-trigger {
-  width: 100%; min-width: 0; display: flex; align-items: center; gap: 8px;
-  padding: 8px 10px; border: 1px solid #d5dce5; background: #fff;
-  color: #334155; font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+  width: 100%; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer;
 }
 .ttf-tags-trigger > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ttf-tags-trigger:hover, .ttf-tags-trigger.active { border-color: #2563eb; }
-.ttf-tags-trigger.active { background: #e8f1ff; color: #164b9c; }
-.ttf-tags-count { padding: 1px 6px; border-radius: 4px; background: #fff; font-size: 11px; font-weight: 700; }
-.ttf-tags-dropdown { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: 100%; padding: 8px; border: 1px solid #d5dce5; border-radius: 6px; background: #fff; box-shadow: 0 8px 22px rgba(17, 48, 76, 0.14); }
+.ttf-tags-trigger:hover, .ttf-tags-trigger.active { border-color: var(--brand); }
+.ttf-tags-trigger.active { background: var(--brand-soft); color: var(--brand); }
+.ttf-tags-count { padding: 1px 6px; border-radius: var(--radius-xs); background: var(--surface); font-size: var(--fs-2xs); font-weight: 700; }
+.ttf-tags-dropdown { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow-pop); }
 .ttf-tags-search { width: 100%; }
 .ttf-tags-options { max-height: 180px; overflow-y: auto; margin: 6px 0; }
-.ttf-tag-option { display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: 4px; font-size: 13px; cursor: pointer; overflow-wrap: anywhere; }
-.ttf-tag-option:hover { background: #f3f4f6; }
-.ttf-tag-option.selected { background: #e8f1ff; color: #164b9c; }
-.ttf-tags-empty { display: block; padding: 8px; color: #6b7280; font-size: 13px; }
-.ttf-tags-clear { border: 0; padding: 5px 7px; background: transparent; color: #2563eb; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ttf-tag-option { display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: var(--radius-xs); font-size: var(--fs-sm); cursor: pointer; overflow-wrap: anywhere; }
+.ttf-tag-option:hover { background: var(--surface-2); }
+.ttf-tag-option.selected { background: var(--brand-soft); color: var(--brand); }
+.ttf-tags-empty { display: block; padding: 8px; color: var(--muted); font-size: var(--fs-sm); }
+.ttf-tags-clear { border: 0; padding: 5px 7px; background: transparent; color: var(--brand); font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
 
 /* ─── Account chip with logo ─────────────────────────────────────────────── */
 
@@ -579,7 +412,7 @@ input[type="number"].ttf-input {
 }
 
 .ttf-acc-emoji {
-  font-size: 14px;
+  font-size: var(--fs-md);
   line-height: 1;
   flex-shrink: 0;
 }
@@ -588,7 +421,7 @@ input[type="number"].ttf-input {
 
 .ttf-group--scroll::-webkit-scrollbar { width: 4px; }
 .ttf-group--scroll::-webkit-scrollbar-track { background: transparent; }
-.ttf-group--scroll::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+.ttf-group--scroll::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: var(--radius-xs); }
 
 @media (max-width: 900px) {
   .ttf-row--multi { grid-template-columns: repeat(2, minmax(0, 1fr)); }

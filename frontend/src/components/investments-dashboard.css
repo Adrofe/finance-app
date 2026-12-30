@@ -12,12 +12,6 @@
 .idb-metrics-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.idb-metric-highlight {
-  background: linear-gradient(140deg, #f3f9ff 0%, #e8f3ff 100%);
-  border: 1px solid #c7ddf1;
 }
 
 .idb-grid {
@@ -54,16 +48,7 @@
   display: grid;
   gap: 4px;
   color: var(--muted);
-  font-size: 0.78rem;
-}
-
-.idb-history-custom-dates input {
-  border: 1px solid #c7d5e4;
-  border-radius: 6px;
-  padding: 6px 8px;
-  background: #fff;
-  color: var(--ink);
-  font: inherit;
+  font-size: var(--fs-sm);
 }
 
 .idb-filter-section {
@@ -72,19 +57,17 @@
   gap: 12px;
   flex-wrap: wrap;
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: var(--fs-md);
 }
 
 .idb-grid-2 {
   align-items: stretch;
 }
 
+.idb-card h3 { margin: 0; }
+
 .idb-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  padding: 14px;
-  background: var(--surface);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+  padding: 18px;
   display: grid;
   gap: 10px;
 }
@@ -96,11 +79,11 @@
 }
 
 .idb-positive {
-  color: #166534;
+  color: var(--pos-strong);
 }
 
 .idb-negative {
-  color: #b91c1c;
+  color: var(--neg);
 }
 
 .idb-pie-layout {
@@ -115,7 +98,6 @@
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 8px;
 }
 
 .idb-legend li {
@@ -123,11 +105,11 @@
   grid-template-columns: 10px 1fr auto;
   align-items: center;
   gap: 8px;
-  border: 1px solid #e4ebf3;
-  border-radius: 10px;
-  padding: 7px 9px;
-  background: #fbfdff;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--line);
 }
+
+.idb-legend li:last-child { border-bottom: 0; }
 
 .idb-dot {
   width: 10px;
@@ -136,8 +118,8 @@
 }
 
 .idb-legend-name {
-  font-size: 0.88rem;
-  color: #2f4459;
+  font-size: var(--fs-md);
+  color: var(--ink-2);
 }
 
 .idb-tax-header {
@@ -151,18 +133,12 @@
 .idb-year-select {
   display: grid;
   gap: 5px;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
 .idb-year-select select {
   min-width: 110px;
-  border: 1px solid #c7d5e4;
-  border-radius: 10px;
-  padding: 7px 9px;
-  background: #fff;
-  color: var(--ink);
-  font: inherit;
 }
 
 .idb-tax-total {
@@ -170,19 +146,19 @@
   justify-content: space-between;
   gap: 10px;
   align-items: center;
-  border: 1px solid #dce7f2;
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   padding: 10px 12px;
-  background: #f8fbff;
+  background: var(--surface);
 }
 
 .idb-tax-total span {
-  color: #526779;
-  font-size: 0.88rem;
+  color: var(--muted);
+  font-size: var(--fs-md);
 }
 
 .idb-tax-total strong {
-  font-size: 1.02rem;
+  font-size: var(--fs-lg);
 }
 
 .idb-tax-currency-wrap {
@@ -192,11 +168,7 @@
 }
 
 .idb-tax-currency {
-  border-radius: 999px;
-  border: 1px solid #d9e6f3;
-  background: #f8fbff;
-  font-size: 0.8rem;
-  padding: 5px 10px;
+  background: var(--surface);
 }
 
 .idb-tax-table-wrap {
@@ -214,7 +186,7 @@
 }
 
 .idb-instrument-cell span {
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
@@ -223,30 +195,14 @@
 }
 
 .idb-exposure-total {
-  color: #526779;
-  font-size: 0.85rem;
+  color: var(--muted);
+  font-size: var(--fs-sm);
 }
 
 .idb-filter-chips {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-}
-
-.idb-chip {
-  border: 1px solid #c6d7ea;
-  background: #f5f9ff;
-  color: #21415f;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  padding: 6px 11px;
-  cursor: pointer;
-}
-
-.idb-chip.active {
-  background: #0f6bb4;
-  border-color: #0f6bb4;
-  color: #fff;
 }
 
 .idb-exposure-grid {
@@ -256,16 +212,14 @@
 }
 
 .idb-exposure-card {
-  border: 1px solid #dce7f2;
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   padding: 10px;
-  background: #fbfdff;
+  background: var(--surface);
 }
 
 .idb-exposure-card h4 {
   margin: 0 0 8px;
-  font-size: 0.92rem;
-  color: #284760;
 }
 
 .idb-exposure-donut-layout {
@@ -288,9 +242,9 @@
   grid-template-columns: 10px 1fr auto;
   align-items: center;
   gap: 8px;
-  border: 1px solid #e7eef7;
-  border-radius: 10px;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   padding: 6px 8px;
 }
 

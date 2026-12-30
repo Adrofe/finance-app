@@ -55,7 +55,7 @@ function App() {
   }
 
   return (
-    <div className="page">
+    <>
       {showSessionWarning && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal" style={{ width: 420 }}>
@@ -65,7 +65,7 @@ function App() {
             <div className="modal-body" style={{ display: 'block' }}>
               <p>Tu sesión expira en <strong>{secondsLeft}</strong> segundos.</p>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button className="btn" type="button" onClick={() => logout('Sesión cerrada manualmente')}>Cerrar sesión</button>
+                <button className="btn secondary" type="button" onClick={() => logout('Sesión cerrada manualmente')}>Cerrar sesión</button>
                 <button className="btn primary" type="button" onClick={() => keepSession()}>Mantener sesión</button>
               </div>
             </div>
@@ -74,6 +74,7 @@ function App() {
       )}
       <AppHeader activeTab={activeTab} onSelectTab={(tab) => { setActiveTab(tab); if (tab !== 'banking') setTransactionAccountId(undefined); }} onLogout={() => logout('Logged out successfully.')} />
 
+      <main className="page">
       {activeTab === 'banking' && (
         <section className="panel" aria-label="Banking tab">
           <div className="section-header">
@@ -205,7 +206,8 @@ function App() {
       )}
 
 
-    </div>
+      </main>
+    </>
   );
 }
 

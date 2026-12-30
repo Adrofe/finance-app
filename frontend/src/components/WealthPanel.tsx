@@ -12,9 +12,9 @@ import {
 
 type WealthSubTab = 'dashboard' | 'history';
 
-const SUBTABS: { id: WealthSubTab; label: string; icon: string }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: '📊' },
-  { id: 'history', label: 'Historial', icon: '📋' },
+const SUBTABS: { id: WealthSubTab; label: string }[] = [
+  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'history', label: 'Historial' },
 ];
 
 type Props = {
@@ -78,19 +78,19 @@ export function WealthPanel({ token, onUnauthorized }: Props) {
   return (
     <section className="panel" aria-label="Wealth tab">
       <div className="section-header">
-        <h2>💎 Wealth</h2>
+        <h2>Wealth</h2>
         <p>Seguimiento de patrimonio neto — evolución y composición de todos tus activos.</p>
       </div>
 
-      <nav className="inv-subtabs">
+      <nav className="inv-subtabs" aria-label="Wealth sections">
         {SUBTABS.map((tab) => (
           <button
             key={tab.id}
             type="button"
             className={`inv-subtab${subTab === tab.id ? ' active' : ''}`}
+            aria-current={subTab === tab.id ? 'page' : undefined}
             onClick={() => setSubTab(tab.id)}
           >
-            <span className="inv-subtab-icon">{tab.icon}</span>
             {tab.label}
           </button>
         ))}

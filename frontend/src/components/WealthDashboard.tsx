@@ -12,6 +12,8 @@ import {
   YAxis,
 } from 'recharts';
 import type { WealthItemType, WealthSnapshotDTO } from '../types/wealth';
+import { CHART_COLORS, CHART_TICK } from '../constants/chartTheme';
+import { Icon } from './Icon';
 
 type Props = {
   snapshots: WealthSnapshotDTO[];
@@ -22,20 +24,19 @@ type Props = {
 type TypeConfig = {
   type: WealthItemType;
   label: string;
-  icon: string;
   valueKey: keyof WealthSnapshotDTO;
   color: string;
 };
 
 const TYPE_CONFIGS: TypeConfig[] = [
-  { type: 'CASH',        label: 'Cash',      icon: '💵', valueKey: 'cashValue',       color: '#16a34a' },
-  { type: 'FUND',        label: 'Fondos',    icon: '📦', valueKey: 'fundsValue',      color: '#0f6bb4' },
-  { type: 'ETF',         label: 'ETF',       icon: '📈', valueKey: 'etfsValue',       color: '#f59e0b' },
-  { type: 'CRYPTO',      label: 'Crypto',    icon: '🪙', valueKey: 'cryptoValue',     color: '#f97316' },
-  { type: 'STOCK',       label: 'Acciones',  icon: '📊', valueKey: 'stocksValue',     color: '#8b5cf6' },
-  { type: 'BOND',        label: 'Bonos',     icon: '🏦', valueKey: 'bondsValue',      color: '#14b8a6' },
-  { type: 'REAL_ESTATE', label: 'Inmuebles', icon: '🏠', valueKey: 'realEstateValue', color: '#6366f1' },
-  { type: 'OTHER',       label: 'Otros',     icon: '📁', valueKey: 'otherValue',      color: '#94a3b8' },
+  { type: 'CASH',        label: 'Cash', valueKey: 'cashValue',       color: 'var(--series-1)' },
+  { type: 'FUND',        label: 'Fondos', valueKey: 'fundsValue',      color: 'var(--series-2)' },
+  { type: 'ETF',         label: 'ETF', valueKey: 'etfsValue',       color: 'var(--series-3)' },
+  { type: 'CRYPTO',      label: 'Crypto', valueKey: 'cryptoValue',     color: 'var(--series-4)' },
+  { type: 'STOCK',       label: 'Acciones', valueKey: 'stocksValue',     color: 'var(--series-5)' },
+  { type: 'BOND',        label: 'Bonos', valueKey: 'bondsValue',      color: 'var(--series-6)' },
+  { type: 'REAL_ESTATE', label: 'Inmuebles', valueKey: 'realEstateValue', color: 'var(--series-7)' },
+  { type: 'OTHER',       label: 'Otros', valueKey: 'otherValue',      color: 'var(--faint)' },
 ];
 
 const fmtMoney = (value: number, currency = 'EUR') =>
@@ -99,7 +100,6 @@ export function WealthDashboard({ snapshots, onRefresh, refreshing }: Props) {
     return TYPE_CONFIGS
       .map((c) => ({
         name:  c.label,
-        icon:  c.icon,
         type:  c.type,
         value: (latest[c.valueKey] as number) ?? 0,
         color: c.color,
@@ -113,8 +113,8 @@ export function WealthDashboard({ snapshots, onRefresh, refreshing }: Props) {
   }, [selectedType, latest]);
 
   const lineColor = selectedType
-    ? (TYPE_CONFIGS.find((c) => c.type === selectedType)?.color ?? '#0f6bb4')
-    : '#0f6bb4';
+    ? (TYPE_CONFIGS.find((c) => c.type === selectedType)?.color ?? 'var(--brand)')
+    : 'var(--brand)';
 
   const toggleType = (type: WealthItemType) =>
     setSelectedType((prev) => (prev === type ? null : type));
@@ -122,11 +122,11 @@ export function WealthDashboard({ snapshots, onRefresh, refreshing }: Props) {
   if (snapshots.length === 0) {
     return (
       <div className="w-empty">
-        <div className="w-empty-icon">💎</div>
+        <div className="w-empty-icon"><Icon name="wallet" /></div>
         <h3>Sin datos de patrimonio</h3>
         <p>Pulsa "Actualizar" para importar automáticamente tus datos desde Banca e Inversiones.</p>
         <button className="btn" type="button" onClick={onRefresh} disabled={refreshing}>
-          {refreshing ? 'Actualizando...' : '🔄 Actualizar patrimonio'}
+          {refreshing ? 'Actualizando...' : <><Icon name="refresh" /> Actualizar patrimonio</>}
         </button>
       </div>
     );
@@ -153,7 +153,7 @@ export function WealthDashboard({ snapshots, onRefresh, refreshing }: Props) {
           <button className="btn" type="button" onClick={onRefresh} disabled={refreshing}>
             {refreshing
               ? <><span className="w-spinner" />Actualizando...</>
-              : '🔄 Actualizar desde banca'}
+              : <><Icon name="refresh" /> Actualizar desde banca</>}
           </button>
           <span className="w-hero-hint">{snapshots.length} snapshots en historial</span>
         </div>
@@ -173,8 +173,7 @@ export function WealthDashboard({ snapshots, onRefresh, refreshing }: Props) {
               style={{ '--type-color': c.color } as React.CSSProperties}
               onClick={() => toggleType(c.type)}
             >
-              <span className="w-type-card-icon">{c.icon}</span>
-              <span className="w-type-card-label">{c.label}</span>
+              <span className="w-type-card-label"><span className="w-legend-dot" style={{ background: c.color }} /> {c.label}</span>
               <span className="w-type-card-amount">{fmtMoney(value, latest!.currency)}</span>
               <span className="w-type-card-pct">{pct.toFixed(1)}%</span>
             </button>
@@ -188,10 +187,10 @@ export function WealthDashboard({ snapshots, onRefresh, refreshing }: Props) {
           <div className="w-chart-head">
             <div className="w-chart-title">
               {evolutionMode === 'categorized'
-                ? '🧩 Evolución por categorías'
+                ? <><Icon name="layers" /> Evolución por categorías</>
                 : selectedType
-                  ? `${TYPE_CONFIGS.find((c) => c.type === selectedType)?.icon} Evolución — ${TYPE_CONFIGS.find((c) => c.type === selectedType)?.label}`
-                  : '📈 Evolución del patrimonio'}
+                  ? `Evolución — ${TYPE_CONFIGS.find((c) => c.type === selectedType)?.label}`
+                  : <><Icon name="chart" /> Evolución del patrimonio</>}
             </div>
             <div className="w-chart-mode-toggle" role="group" aria-label="Modo de evolución">
               <button
@@ -218,17 +217,17 @@ export function WealthDashboard({ snapshots, onRefresh, refreshing }: Props) {
                   <stop offset="95%" stopColor={lineColor} stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e8eef5" />
+              <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
               <XAxis
                 dataKey="timestamp"
                 type="number"
                 scale="time"
                 domain={['dataMin', 'dataMax']}
-                tick={{ fontSize: 11 }}
+                tick={CHART_TICK}
                 tickFormatter={(value) => axisDateFormatter(Number(value))}
               />
               <YAxis
-                tick={{ fontSize: 11 }}
+                tick={CHART_TICK}
                 tickFormatter={(v) => `${(Number(v) / 1000).toFixed(0)}k`}
                 width={52}
               />
@@ -236,7 +235,7 @@ export function WealthDashboard({ snapshots, onRefresh, refreshing }: Props) {
                 labelFormatter={(label) => fmtDate(new Date(Number(label)).toISOString().slice(0, 10))}
                 formatter={(v, name) => {
                   const conf = TYPE_CONFIGS.find((c) => c.type === name);
-                  return [fmtMoney(Number(v), latest!.currency), conf ? `${conf.icon} ${conf.label}` : 'Valor'];
+                  return [fmtMoney(Number(v), latest!.currency), conf ? conf.label : 'Valor'];
                 }}
               />
               {evolutionMode === 'categorized' ? (
@@ -270,7 +269,7 @@ export function WealthDashboard({ snapshots, onRefresh, refreshing }: Props) {
         </div>
 
         <div className="w-chart-card">
-          <div className="w-chart-title">🥧 Distribución actual</div>
+          <div className="w-chart-title"><Icon name="layers" /> Distribución actual</div>
           {pieData.length > 0 ? (
             <>
               <ResponsiveContainer width="100%" height={190}>
@@ -290,7 +289,7 @@ export function WealthDashboard({ snapshots, onRefresh, refreshing }: Props) {
                         key={entry.name}
                         fill={entry.color}
                         opacity={selectedType && selectedType !== entry.type ? 0.3 : 1}
-                        stroke={selectedType === entry.type ? '#1a1a1a' : 'none'}
+                        stroke={selectedType === entry.type ? 'var(--ink)' : 'none'}
                         strokeWidth={selectedType === entry.type ? 2 : 0}
                       />
                     ))}
@@ -311,7 +310,7 @@ export function WealthDashboard({ snapshots, onRefresh, refreshing }: Props) {
                     onClick={() => toggleType(d.type)}
                   >
                     <span className="w-legend-dot" style={{ background: d.color }} />
-                    <span className="w-legend-name">{d.icon} {d.name}</span>
+                    <span className="w-legend-name">{d.name}</span>
                     <span className="w-legend-pct">
                       {latest!.totalValue > 0
                         ? ((d.value / latest!.totalValue) * 100).toFixed(1)
@@ -332,11 +331,10 @@ export function WealthDashboard({ snapshots, onRefresh, refreshing }: Props) {
         <div className="w-type-detail">
           <div className="w-type-detail-header">
             <h4>
-              {TYPE_CONFIGS.find((c) => c.type === selectedType)?.icon}{' '}
               {TYPE_CONFIGS.find((c) => c.type === selectedType)?.label} — detalle (último snapshot)
             </h4>
             <button className="btn secondary" type="button" onClick={() => setSelectedType(null)}>
-              ✕ Quitar filtro
+              <Icon name="close" /> Quitar filtro
             </button>
           </div>
 

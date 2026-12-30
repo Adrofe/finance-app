@@ -12,6 +12,7 @@ import type {
 import { getCategoryVisual, getInstitutionLogo, getMerchantLogo } from '../constants/visualConfig';
 import { updateTransaction } from '../services/transactionsService';
 import { CatalogService } from '../services/catalogService';
+import { Icon } from './Icon';
 import './TransactionEditableRow.css';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -24,10 +25,10 @@ type EditField =
 type PickerPos = { top: number; left: number; minWidth: number; maxHeight: number };
 
 const STATUS_STYLES: Record<string, { background: string; color: string }> = {
-  BOOKED:    { background: '#dcfce7', color: '#166534' },
-  PENDING:   { background: '#fef9c3', color: '#854d0e' },
-  CANCELLED: { background: '#f3f4f6', color: '#6b7280' },
-  REJECTED:  { background: '#fee2e2', color: '#991b1b' },
+  BOOKED:    { background: 'var(--pos-soft)', color: 'var(--pos-strong)' },
+  PENDING:   { background: 'var(--warn-soft)', color: 'var(--warn)' },
+  CANCELLED: { background: 'var(--surface-3)', color: 'var(--muted)' },
+  REJECTED:  { background: 'var(--neg-soft)', color: 'var(--neg-strong)' },
 };
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
@@ -354,7 +355,7 @@ export function TransactionEditableRow({
       </div>
       <div className="tie-picker-body">
         <button className="tie-cat-clear" onClick={() => selectCategory(null)}>
-          <span className="tie-cat-emoji">✕</span>
+          <span className="tie-cat-emoji"><Icon name="close" /></span>
           <span>Sin categoría</span>
         </button>
         {filteredParents.map(parent => {
@@ -439,7 +440,7 @@ export function TransactionEditableRow({
       </div>
       <div className="tie-picker-body">
         <button className="tie-cat-clear" onClick={() => selectMerchant(undefined)}>
-          <span className="tie-cat-emoji">✕</span>
+          <span className="tie-cat-emoji"><Icon name="close" /></span>
           <span>Sin merchant</span>
         </button>
         {merchantCanBeCreated && (
@@ -599,7 +600,7 @@ export function TransactionEditableRow({
                 autoFocus
               />
               <button className="tie-btn-confirm" onClick={confirmText} disabled={saving}>✓</button>
-              <button className="tie-btn-cancel" onClick={cancelText}>✕</button>
+              <button className="tie-btn-cancel" onClick={cancelText}><Icon name="close" /></button>
             </div>
           ) : (
             <>
@@ -627,7 +628,7 @@ export function TransactionEditableRow({
                 autoFocus
               />
               <button className="tie-btn-confirm" onClick={confirmText} disabled={saving}>✓</button>
-              <button className="tie-btn-cancel" onClick={cancelText}>✕</button>
+              <button className="tie-btn-cancel" onClick={cancelText}><Icon name="close" /></button>
             </div>
           ) : (
             <div className="tt-desc-wrap">
@@ -671,7 +672,7 @@ export function TransactionEditableRow({
                 autoFocus
               />
               <button className="tie-btn-confirm" onClick={confirmText} disabled={saving}>✓</button>
-              <button className="tie-btn-cancel" onClick={cancelText}>✕</button>
+              <button className="tie-btn-cancel" onClick={cancelText}><Icon name="close" /></button>
             </div>
           ) : (
             <span className={`tt-amount ${isNeg ? 'tt-amount--neg' : 'tt-amount--pos'}`}>
@@ -688,7 +689,7 @@ export function TransactionEditableRow({
           {catCode ? (
             <span
               className="tt-category-badge"
-              style={{ background: `${catVisual.color}22`, color: catVisual.color, borderColor: `${catVisual.color}55` }}
+              style={{ background: `${catVisual.color}1c`, color: 'var(--ink)' }}
             >
               <span className="tt-cat-emoji">{catVisual.emoji}</span>
               <span className="tt-cat-name">{catName}</span>
@@ -755,7 +756,7 @@ export function TransactionEditableRow({
               ? <span className={typeClass}>{typeName}</span>
               : <span className="tie-placeholder">+ Tipo</span>}
             {draft.linkedTransactionId != null && (
-              <span className="tt-linked-badge" title="Transferencia enlazada">⛓️</span>
+              <span className="tt-linked-badge" title="Transferencia enlazada"><Icon name="link" /></span>
             )}
           </div>
         </td>
@@ -787,7 +788,7 @@ export function TransactionEditableRow({
             }
             {tx.id != null && (
               <button className="tt-btn-delete" title="Eliminar transacción" aria-label="Eliminar transacción" onClick={onDelete}>
-                🗑️
+                <Icon name="trash" />
               </button>
             )}
           </div>
@@ -800,8 +801,8 @@ export function TransactionEditableRow({
         <tr className="tie-error-tr">
           <td colSpan={selectMode ? 11 : 10} style={{ padding: '0 14px 6px' }}>
             <div className="tie-error-bar">
-              ⚠ {error}
-              <button onClick={() => setError(null)}>✕</button>
+              <Icon name="alert" /> {error}
+              <button onClick={() => setError(null)}><Icon name="close" /></button>
             </div>
           </td>
         </tr>

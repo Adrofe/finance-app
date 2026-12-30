@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { WealthSnapshotCreateRequest, WealthSnapshotDTO, WealthSnapshotItemDTO } from '../types/wealth';
 import { WealthSnapshotModal } from './WealthSnapshotModal';
+import { Icon } from './Icon';
 
 type Props = {
   snapshots: WealthSnapshotDTO[];
@@ -25,15 +26,15 @@ const TYPE_COLS: { key: keyof WealthSnapshotDTO; label: string }[] = [
   { key: 'otherValue',      label: 'Otros' },
 ];
 
-const TYPE_META: Record<string, { label: string; emoji: string; color: string; bg: string }> = {
-  CASH:        { label: 'Cash',      emoji: '💰', color: '#065f46', bg: '#d1fae5' },
-  FUND:        { label: 'Fondos',    emoji: '📈', color: '#1e40af', bg: '#dbeafe' },
-  ETF:         { label: 'ETF',       emoji: '🌐', color: '#4338ca', bg: '#e0e7ff' },
-  CRYPTO:      { label: 'Crypto',    emoji: '🪙', color: '#92400e', bg: '#fef3c7' },
-  STOCK:       { label: 'Acciones',  emoji: '📊', color: '#9d174d', bg: '#fce7f3' },
-  BOND:        { label: 'Bonos',     emoji: '🏛️', color: '#374151', bg: '#f3f4f6' },
-  REAL_ESTATE: { label: 'Inmuebles', emoji: '🏠', color: '#7c3aed', bg: '#ede9fe' },
-  OTHER:       { label: 'Otros',     emoji: '📦', color: '#6b7280', bg: '#f9fafb' },
+const TYPE_META: Record<string, { label: string; color: string }> = {
+  CASH:        { label: 'Cash', color: 'var(--series-1)' },
+  FUND:        { label: 'Fondos', color: 'var(--series-2)' },
+  ETF:         { label: 'ETF', color: 'var(--series-3)' },
+  CRYPTO:      { label: 'Crypto', color: 'var(--series-4)' },
+  STOCK:       { label: 'Acciones', color: 'var(--series-5)' },
+  BOND:        { label: 'Bonos', color: 'var(--series-6)' },
+  REAL_ESTATE: { label: 'Inmuebles', color: 'var(--series-7)' },
+  OTHER:       { label: 'Otros', color: 'var(--faint)' },
 };
 
 /** Group items by type preserving natural order */
@@ -58,12 +59,12 @@ function SnapshotDetailModal({ snapshot, onClose }: { snapshot: WealthSnapshotDT
         {/* Header */}
         <div className="w-detail-modal-header">
           <div>
-            <h3 className="w-detail-modal-title">📅 {fmtDate(snapshot.snapshotDate)}</h3>
+            <h3 className="w-detail-modal-title"><Icon name="calendar" /> {fmtDate(snapshot.snapshotDate)}</h3>
             <span className="w-detail-modal-subtitle">
               Patrimonio total: <strong>{fmtMoney(total, snapshot.currency)}</strong>
             </span>
           </div>
-          <button className="w-detail-modal-close" onClick={onClose} title="Cerrar">✕</button>
+          <button className="w-detail-modal-close" onClick={onClose} title="Cerrar"><Icon name="close" /></button>
         </div>
 
         {/* Body */}
@@ -72,17 +73,17 @@ function SnapshotDetailModal({ snapshot, onClose }: { snapshot: WealthSnapshotDT
             <p className="w-detail-empty">Sin items registrados.</p>
           ) : (
             groups.map(([type, items]) => {
-              const meta = TYPE_META[type] ?? { label: type, emoji: '📦', color: '#6b7280', bg: '#f9fafb' };
+              const meta = TYPE_META[type] ?? { label: type, color: 'var(--faint)' };
               const groupTotal = items.reduce((acc, i) => acc + (i.value ?? 0), 0);
               const pct = total > 0 ? (groupTotal / total) * 100 : 0;
               return (
                 <div key={type} className="w-detail-category">
                   {/* Category header */}
-                  <div className="w-detail-cat-header" style={{ background: meta.bg }}>
-                    <span className="w-detail-cat-emoji">{meta.emoji}</span>
-                    <span className="w-detail-cat-label" style={{ color: meta.color }}>{meta.label}</span>
-                    <span className="w-detail-cat-pct" style={{ color: meta.color }}>{pct.toFixed(1)}%</span>
-                    <span className="w-detail-cat-total" style={{ color: meta.color }}>
+                  <div className="w-detail-cat-header">
+                    <span className="w-legend-dot" style={{ background: meta.color }} />
+                    <span className="w-detail-cat-label">{meta.label}</span>
+                    <span className="w-detail-cat-pct">{pct.toFixed(1)}%</span>
+                    <span className="w-detail-cat-total">
                       {fmtMoney(groupTotal, snapshot.currency)}
                     </span>
                   </div>
@@ -114,7 +115,7 @@ function SnapshotDetailModal({ snapshot, onClose }: { snapshot: WealthSnapshotDT
         {/* Footer */}
         {snapshot.notes && (
           <div className="w-detail-modal-footer">
-            <span className="w-detail-modal-notes">📝 {snapshot.notes}</span>
+            <span className="w-detail-modal-notes"><Icon name="note" /> {snapshot.notes}</span>
           </div>
         )}
       </div>
@@ -175,7 +176,7 @@ export function WealthHistory({ snapshots, onDelete, onUpsert }: Props) {
 
       {sorted.length === 0 ? (
         <div className="w-empty">
-          <div className="w-empty-icon">📋</div>
+          <div className="w-empty-icon"><Icon name="clipboard" /></div>
           <h3>Sin historial registrado</h3>
           <p>Usa el botón "Actualizar" en el dashboard o añade un snapshot manual.</p>
         </div>
@@ -225,7 +226,7 @@ export function WealthHistory({ snapshots, onDelete, onUpsert }: Props) {
                           title="Editar snapshot"
                           onClick={() => openEdit(s)}
                         >
-                          ✏️
+                          <Icon name="edit" />
                         </button>
                         <button
                           className="at-icon-btn at-icon-btn--danger"
@@ -233,7 +234,7 @@ export function WealthHistory({ snapshots, onDelete, onUpsert }: Props) {
                           title="Eliminar snapshot"
                           onClick={() => setDeletingId(s.id)}
                         >
-                          🗑️
+                          <Icon name="trash" />
                         </button>
                       </div>
                     </td>
@@ -250,7 +251,7 @@ export function WealthHistory({ snapshots, onDelete, onUpsert }: Props) {
         <div className="at-confirm-overlay">
           <div className="at-confirm-dialog">
             <div className="at-confirm-header">
-              <span className="at-confirm-icon">⚠️</span>
+              <span className="at-confirm-icon"><Icon name="alert" /></span>
               <h4 className="at-confirm-title">Eliminar snapshot</h4>
             </div>
             <p className="at-confirm-body">
@@ -273,7 +274,7 @@ export function WealthHistory({ snapshots, onDelete, onUpsert }: Props) {
                 onClick={handleDeleteConfirm}
                 disabled={deleting}
               >
-                {deleting ? 'Eliminando...' : '🗑️ Eliminar'}
+                {deleting ? 'Eliminando...' : <><Icon name="trash" /> Eliminar</>}
               </button>
             </div>
           </div>

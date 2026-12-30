@@ -6,6 +6,7 @@ import { recalculateAllPositions } from '../services/investmentOperationsService
 import { fetchExchangeRates } from '../services/exchangeRatesService';
 import { getInvestmentTypeVisual } from '../constants/visualConfig';
 import { InstrumentHistoryModal } from './InstrumentHistoryModal';
+import { Icon } from './Icon';
 import './investments-overview.css';
 import { InvestmentTypeFilter } from './InvestmentTypeFilter';
 
@@ -237,21 +238,18 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
       {/* ── KPI cards ───────────────────────────────────────────────────── */}
       <div className="io-kpi-grid">
         <article className="io-kpi io-kpi--invested">
-          <span className="io-kpi-icon">💰</span>
           <span className="io-kpi-label">Total invertido</span>
           <strong className="io-kpi-value">{fmtMoney(displaySummary.totalInvested)}</strong>
           <span className="io-kpi-sub">{hasFilters ? 'Resultado filtrado' : normalizeToEur ? 'Normalizado a EUR' : 'Capital desplegado'}</span>
         </article>
 
         <article className="io-kpi io-kpi--current">
-          <span className="io-kpi-icon">📈</span>
           <span className="io-kpi-label">Valor actual</span>
           <strong className="io-kpi-value">{fmtMoney(displaySummary.totalCurrentValue)}</strong>
           <span className="io-kpi-sub">{hasFilters ? 'Resultado filtrado' : normalizeToEur ? 'Normalizado a EUR' : 'Manual o por precio'}</span>
         </article>
 
         <article className={`io-kpi ${pnlPositive ? 'io-kpi--gain' : 'io-kpi--loss'}`}>
-          <span className="io-kpi-icon">{pnlPositive ? '🟢' : '🔴'}</span>
           <span className="io-kpi-label">P&amp;L total</span>
           <strong className={`io-kpi-value ${pnlClass(displaySummary.totalPnl)}`}>
             {fmtMoney(displaySummary.totalPnl)}
@@ -262,7 +260,6 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
         </article>
 
         <article className="io-kpi io-kpi--positions">
-          <span className="io-kpi-icon">🏦</span>
           <span className="io-kpi-label">Posiciones</span>
           <strong className="io-kpi-value">{hasFilters ? filteredSummary.positions : summary.positions}</strong>
           <span className="io-kpi-sub">{hasFilters ? displayRows.length : byInstrument.length} instrumentos</span>
@@ -274,7 +271,7 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
       {/* ── Toolbar ──────────────────────────────────────────────────────── */}
       <div className="io-toolbar">
         <div className="io-search-wrap">
-          <span className="io-search-icon">🔍</span>
+          <span className="io-search-icon"><Icon name="search" /></span>
           <input
             type="text"
             className="io-search"
@@ -283,7 +280,7 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
             onChange={(e) => setSearch(e.target.value)}
           />
           {search && (
-            <button type="button" className="io-search-clear" onClick={() => setSearch('')}>✕</button>
+            <button type="button" className="io-search-clear" onClick={() => setSearch('')}><Icon name="close" /></button>
           )}
         </div>
         <div className="io-toolbar-right">
@@ -297,7 +294,7 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
             disabled={loadingRates}
             title={normalizeToEur ? 'Mostrando valores en EUR' : 'Normalizar todo a EUR'}
           >
-            {loadingRates ? '⏳' : '€'} {normalizeToEur ? 'EUR' : 'Moneda'}
+            {loadingRates ? <Icon name="refresh" spin /> : '€'} {normalizeToEur ? 'EUR' : 'Moneda'}
           </button>
           <button
             type="button"
@@ -306,7 +303,7 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
             onClick={handleRecalculate}
             disabled={recalculating}
           >
-            {recalculating ? '⏳ Recalculando…' : '↻ Recalcular'}
+            {recalculating ? <><Icon name="refresh" spin /> Recalculando…</> : <><Icon name="refresh" /> Recalcular</>}
           </button>
         </div>
       </div>
@@ -412,7 +409,7 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
                   </td>
                   <td>
                     <div className="io-classification">
-                      {group.countryCode && <span className="io-class-chip">🌍 {group.countryCode}</span>}
+                      {group.countryCode && <span className="io-class-chip"><Icon name="globe" /> {group.countryCode}</span>}
                       {group.region && <span className="io-class-chip">{group.region}</span>}
                       {group.sector && <span className="io-class-chip">{group.sector}</span>}
                       {group.industry && <span className="io-class-chip">{group.industry}</span>}
@@ -427,7 +424,7 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
                   <td className="io-right io-mono">{fmtMoney(normalizeToEur ? toEur(group.currentValue, group.currency) : group.currentValue, normalizeToEur ? 'EUR' : group.currency)}</td>
                   <td className="io-right">
                     <span className={`io-pnl-badge ${pnlPos ? 'io-pnl-pos' : 'io-pnl-neg'}`}>
-                      {pnlPos ? '▲' : '▼'} {fmtMoney(Math.abs(normalizeToEur ? toEur(group.pnl, group.currency) : group.pnl), normalizeToEur ? 'EUR' : group.currency)}
+                      <Icon name={pnlPos ? 'chevron-up' : 'chevron-down'} /> {fmtMoney(Math.abs(normalizeToEur ? toEur(group.pnl, group.currency) : group.pnl), normalizeToEur ? 'EUR' : group.currency)}
                     </span>
                   </td>
                   <td className="io-right">
@@ -448,7 +445,7 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
                         currency: group.instrumentCurrency,
                       })}
                     >
-                      ↗
+                      <Icon name="history" />
                     </button>
                   </td>
                 </tr>

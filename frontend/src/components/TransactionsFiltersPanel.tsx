@@ -3,23 +3,24 @@ import type { TransactionCategory, Account, TransactionStatus, TransactionType, 
 import { getCategoryVisual, getInstitutionLogo } from '../constants/visualConfig';
 import type { DashboardPreset } from '../types/dashboard';
 import { getPresetRange, PRESETS, PRESET_LABELS } from '../utils/dashboardPresets';
+import { Icon } from './Icon';
 import './Dashboard.css';
 import './TransactionsFiltersPanel.css';
 
 // ─── Visual style maps (same as TransactionsTable) ─────────────────────────
 
 const FILTER_STATUS_STYLES: Record<string, { bg: string; color: string }> = {
-  BOOKED:    { bg: '#dcfce7', color: '#166534' },
-  PENDING:   { bg: '#fef9c3', color: '#854d0e' },
-  CANCELLED: { bg: '#f3f4f6', color: '#6b7280' },
-  REJECTED:  { bg: '#fee2e2', color: '#991b1b' },
+  BOOKED:    { bg: 'var(--pos-soft)', color: 'var(--pos-strong)' },
+  PENDING:   { bg: 'var(--warn-soft)', color: 'var(--warn)' },
+  CANCELLED: { bg: 'var(--surface-3)', color: 'var(--muted)' },
+  REJECTED:  { bg: 'var(--neg-soft)', color: 'var(--neg-strong)' },
 };
 
 const FILTER_TYPE_STYLES: Record<string, { bg: string; color: string }> = {
-  EXPENSE:    { bg: '#fff1f2', color: '#9f1239' },
-  INCOME:     { bg: '#f0fdf4', color: '#166534' },
-  TRANSFER:   { bg: '#eff6ff', color: '#1e40af' },
-  ADJUSTMENT: { bg: '#faf5ff', color: '#6b21a8' },
+  EXPENSE:    { bg: 'var(--neg-soft)', color: 'var(--neg-strong)' },
+  INCOME:     { bg: 'var(--pos-soft)', color: 'var(--pos-strong)' },
+  TRANSFER:   { bg: 'var(--info-soft)', color: 'var(--info)' },
+  ADJUSTMENT: { bg: 'var(--surface-3)', color: 'var(--ink-2)' },
 };
 
 // ─── Filter state type ──────────────────────────────────────────────────────
@@ -354,7 +355,7 @@ export function TransactionsFiltersPanel({ filters, onChange, categories, accoun
                       const next = new Set(current);
                       if (next.has(parent.id)) next.delete(parent.id); else next.add(parent.id);
                       return next;
-                    })}>{expanded ? '▾' : '▸'}</button>
+                    })}><Icon name={expanded ? 'chevron-up' : 'chevron-down'} /></button>
                   </div>
                   {expanded && <div className="ttf-cat-children">
                     {children.map(child => {
@@ -436,7 +437,7 @@ export function TransactionsFiltersPanel({ filters, onChange, categories, accoun
           <div className="ttf-chip-list">
             {statuses.map(s => {
               const isOn = filters.statusIds.includes(s.id);
-              const st = FILTER_STATUS_STYLES[s.code.toUpperCase()] ?? { bg: '#e8f1ff', color: '#164b9c' };
+              const st = FILTER_STATUS_STYLES[s.code.toUpperCase()] ?? { bg: 'var(--brand-soft)', color: 'var(--brand)' };
               return (
                 <label
                   key={s.id}
@@ -449,7 +450,7 @@ export function TransactionsFiltersPanel({ filters, onChange, categories, accoun
                     checked={isOn}
                     onChange={() => onChange({ ...filters, statusIds: toggle(filters.statusIds, s.id) })}
                   />
-                  <span className="ttf-status-dot" style={{ background: isOn ? st.color : '#9ca3af' }} />
+                  <span className="ttf-status-dot" style={{ background: isOn ? st.color : 'var(--faint)' }} />
                   {s.code}
                   {isOn && <span className="ttf-selection-check" aria-hidden="true">&#10003;</span>}
                 </label>
@@ -496,7 +497,7 @@ export function TransactionsFiltersPanel({ filters, onChange, categories, accoun
                 onClick={() => { setTagsOpen(open => !open); setTagSearch(''); }}>
                 <span>{filters.tagIds.length ? tags.filter(tag => filters.tagIds.includes(tag.id)).map(tag => `#${tag.name}`).join(', ') : 'Todas las etiquetas'}</span>
                 {filters.tagIds.length > 0 && <span className="ttf-tags-count">{filters.tagIds.length}</span>}
-                <span aria-hidden="true">{tagsOpen ? '▴' : '▾'}</span>
+                <span aria-hidden="true"><Icon name={tagsOpen ? 'chevron-up' : 'chevron-down'} /></span>
               </button>
               {tagsOpen && <div id="transaction-tag-options" className="ttf-tags-dropdown" role="group" aria-label="Seleccionar etiquetas">
                 <input type="search" className="ttf-input ttf-tags-search" placeholder="Buscar etiquetas" aria-label="Buscar etiquetas" value={tagSearch} onChange={event => setTagSearch(event.target.value)} />

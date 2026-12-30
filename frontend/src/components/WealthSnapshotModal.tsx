@@ -5,6 +5,7 @@ import type {
   WealthSnapshotDTO,
   WealthSnapshotItemInput,
 } from '../types/wealth';
+import { Icon } from './Icon';
 
 const ITEM_TYPES: WealthItemType[] = ['CASH', 'FUND', 'ETF', 'CRYPTO', 'STOCK', 'BOND', 'REAL_ESTATE', 'OTHER'];
 
@@ -128,8 +129,8 @@ export function WealthSnapshotModal({ existing, onClose, onSubmit }: Props) {
 
         {/* Header */}
         <div className="w-modal-header">
-          <h3>{existing ? '✏️ Editar snapshot' : '➕ Nuevo snapshot manual'}</h3>
-          <button type="button" className="w-modal-close" onClick={onClose} aria-label="Cerrar">✕</button>
+          <h3>{existing ? <><Icon name="edit" /> Editar snapshot</> : <><Icon name="plus" /> Nuevo snapshot manual</>}</h3>
+          <button type="button" className="w-modal-close" onClick={onClose} aria-label="Cerrar"><Icon name="close" /></button>
         </div>
 
         <form className="w-modal-body" onSubmit={handleSubmit}>
@@ -271,7 +272,7 @@ export function WealthSnapshotModal({ existing, onClose, onSubmit }: Props) {
                     disabled={items.length <= 1}
                     title="Eliminar elemento"
                   >
-                    ✕
+                    <Icon name="close" />
                   </button>
                 </div>
               ))}
@@ -287,7 +288,7 @@ export function WealthSnapshotModal({ existing, onClose, onSubmit }: Props) {
             <button type="submit" className="btn" disabled={submitting}>
               {submitting
                 ? 'Guardando...'
-                : existing ? '💾 Actualizar snapshot' : '✅ Crear snapshot'}
+                : existing ? <><Icon name="save" /> Actualizar snapshot</> : <><Icon name="check" /> Crear snapshot</>}
             </button>
           </div>
         </form>

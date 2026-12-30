@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import { useInvestmentsDashboard } from '../hooks/useInvestmentsDashboard';
 import type { ExposureOverviewBucket } from '../types/investments';
+import { CHART_COLORS, CHART_SERIES, CHART_TICK, CHART_TOOLTIP_STYLE } from '../constants/chartTheme';
 import './investments-dashboard.css';
 import { InvestmentTypeFilter } from './InvestmentTypeFilter';
 
@@ -23,8 +24,6 @@ type Props = {
   onUnauthorized?: (message: string) => void;
 };
 
-const TYPE_COLORS = ['#0f6bb4', '#16a34a', '#f59e0b', '#8b5cf6', '#ef4444', '#14b8a6', '#64748b'];
-const EXPOSURE_COLORS = ['#0f6bb4', '#0ea5e9', '#16a34a', '#84cc16', '#f59e0b', '#f97316', '#8b5cf6', '#ec4899'];
 
 const safeNumber = (value: number | null | undefined) => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
 
@@ -95,7 +94,7 @@ const ExposureDonut: React.FC<{ items: ExposureOverviewBucket[] }> = ({ items })
         <PieChart>
           <Pie data={chartData} dataKey="value" nameKey="name" innerRadius={54} outerRadius={88} paddingAngle={2}>
             {chartData.map((_, index) => (
-              <Cell key={index} fill={EXPOSURE_COLORS[index % EXPOSURE_COLORS.length]} />
+              <Cell key={index} fill={CHART_SERIES[index % CHART_SERIES.length]} />
             ))}
           </Pie>
           <Tooltip
@@ -103,7 +102,7 @@ const ExposureDonut: React.FC<{ items: ExposureOverviewBucket[] }> = ({ items })
               const payload = (ctx as { payload?: { sharePct?: number } })?.payload;
               return [`${fmtMoney(Number(value))} · ${fmtPct(payload?.sharePct)}`, 'Exposición'];
             }) as never}
-            contentStyle={{ borderRadius: 10, border: '1px solid #d6e0eb', fontSize: '0.86rem' }}
+            contentStyle={CHART_TOOLTIP_STYLE}
           />
         </PieChart>
       </ResponsiveContainer>
@@ -111,7 +110,7 @@ const ExposureDonut: React.FC<{ items: ExposureOverviewBucket[] }> = ({ items })
       <ul className="idb-exposure-legend">
         {chartData.map((item, index) => (
           <li key={item.name}>
-            <span className="idb-dot" style={{ background: EXPOSURE_COLORS[index % EXPOSURE_COLORS.length] }} />
+            <span className="idb-dot" style={{ background: CHART_SERIES[index % CHART_SERIES.length] }} />
             <span className="idb-legend-name">{item.name}</span>
             <strong>{item.sharePct.toFixed(1)}%</strong>
           </li>
@@ -262,11 +261,11 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
           ) : (
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={portfolioHistory?.points} margin={{ top: 8, right: 16, left: 0, bottom: 6 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e6edf5" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#60758a' }} axisLine={false} tickLine={false} />
+                <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+                <XAxis dataKey="date" tick={CHART_TICK} axisLine={false} tickLine={false} />
                 <YAxis
                   domain={portfolioHistoryDomain}
-                  tick={{ fontSize: 11, fill: '#60758a' }}
+                  tick={CHART_TICK}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(value: number) => `${Math.round(value).toLocaleString('es-ES')} €`}
@@ -274,9 +273,9 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
                 />
                 <Tooltip
                   formatter={((value: unknown) => [fmtMoney(Number(value)), 'Valor cartera']) as never}
-                  contentStyle={{ borderRadius: 10, border: '1px solid #d6e0eb', fontSize: '0.86rem' }}
+                  contentStyle={CHART_TOOLTIP_STYLE}
                 />
-                <Line type="monotone" dataKey="valueEur" stroke="#0f6bb4" strokeWidth={3} dot={false} name="valueEur" />
+                <Line type="monotone" dataKey="valueEur" stroke={CHART_COLORS.main} strokeWidth={3} dot={false} name="valueEur" />
               </LineChart>
             </ResponsiveContainer>
           )}
@@ -292,15 +291,15 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
           ) : (
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={realizedSeries} margin={{ top: 8, right: 16, left: 0, bottom: 6 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e6edf5" vertical={false} />
-                <XAxis dataKey="period" tick={{ fontSize: 11, fill: '#60758a' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#60758a' }} axisLine={false} tickLine={false} />
+                <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+                <XAxis dataKey="period" tick={CHART_TICK} axisLine={false} tickLine={false} />
+                <YAxis tick={CHART_TICK} axisLine={false} tickLine={false} />
                 <Tooltip
                   formatter={((value: unknown, name: unknown) => [fmtMoney(Number(value)), name === 'realized' ? 'Realizado' : 'Realizado acumulado']) as never}
-                  contentStyle={{ borderRadius: 10, border: '1px solid #d6e0eb', fontSize: '0.86rem' }}
+                  contentStyle={CHART_TOOLTIP_STYLE}
                 />
-                <Line type="monotone" dataKey="realized" stroke="#0f6bb4" strokeWidth={2} dot={{ r: 2 }} name="realized" />
-                <Line type="monotone" dataKey="cumulativeRealized" stroke="#16a34a" strokeWidth={3} dot={{ r: 2 }} name="cumulative" />
+                <Line type="monotone" dataKey="realized" stroke={CHART_COLORS.main} strokeWidth={2} dot={{ r: 2 }} name="realized" />
+                <Line type="monotone" dataKey="cumulativeRealized" stroke={CHART_COLORS.income} strokeWidth={3} dot={{ r: 2 }} name="cumulative" />
               </LineChart>
             </ResponsiveContainer>
           )}
@@ -319,19 +318,19 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
                 <PieChart>
                   <Pie data={typeComposition} dataKey="currentValue" nameKey="label" innerRadius={58} outerRadius={95} paddingAngle={2}>
                     {typeComposition.map((_, index) => (
-                      <Cell key={index} fill={TYPE_COLORS[index % TYPE_COLORS.length]} />
+                      <Cell key={index} fill={CHART_SERIES[index % CHART_SERIES.length]} />
                     ))}
                   </Pie>
                   <Tooltip
                     formatter={((value: unknown) => fmtMoney(Number(value))) as never}
-                    contentStyle={{ borderRadius: 10, border: '1px solid #d6e0eb', fontSize: '0.86rem' }}
+                    contentStyle={CHART_TOOLTIP_STYLE}
                   />
                 </PieChart>
               </ResponsiveContainer>
               <ul className="idb-legend">
                 {typeComposition.map((item, index) => (
                   <li key={item.label}>
-                    <span className="idb-dot" style={{ background: TYPE_COLORS[index % TYPE_COLORS.length] }} />
+                    <span className="idb-dot" style={{ background: CHART_SERIES[index % CHART_SERIES.length] }} />
                     <span className="idb-legend-name">{item.label}</span>
                     <strong>{item.sharePct.toFixed(1)}%</strong>
                   </li>
@@ -353,14 +352,14 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
           ) : (
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={topInstrumentBars} margin={{ top: 8, right: 16, left: 0, bottom: 6 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e6edf5" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#60758a' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#60758a' }} axisLine={false} tickLine={false} />
+                <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+                <XAxis dataKey="name" tick={CHART_TICK} axisLine={false} tickLine={false} />
+                <YAxis tick={CHART_TICK} axisLine={false} tickLine={false} />
                 <Tooltip
                   formatter={((value: unknown, name: unknown) => [fmtMoney(Number(value)), name === 'value' ? 'Valor actual' : 'P&L']) as never}
-                  contentStyle={{ borderRadius: 10, border: '1px solid #d6e0eb', fontSize: '0.86rem' }}
+                  contentStyle={CHART_TOOLTIP_STYLE}
                 />
-                <Bar dataKey="value" fill="#0f6bb4" radius={[4, 4, 0, 0]} name="value" />
+                <Bar dataKey="value" fill={CHART_COLORS.main} radius={[4, 4, 0, 0]} name="value" />
               </BarChart>
             </ResponsiveContainer>
           )}

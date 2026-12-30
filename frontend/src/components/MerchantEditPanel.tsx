@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { Merchant, Category } from '../types/banking';
 import { fetchMerchants, updateMerchant, fetchCategories, deleteMerchant, createMerchant } from '../services/merchantsService';
 import { getCategoryVisual } from '../constants/visualConfig';
+import { Icon } from './Icon';
 import './CreateTransactionModal.css';
 import './MerchantEditPanel.css';
 
@@ -255,7 +256,7 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
                   ) : (
                     <span className="category-trigger-placeholder">Seleccionar categoría...</span>
                   )}
-                  <span className="category-trigger-arrow">{showCreateCategoryPicker ? '▲' : '▼'}</span>
+                  <span className="category-trigger-arrow"><Icon name={showCreateCategoryPicker ? 'chevron-up' : 'chevron-down'} /></span>
                 </button>
               </div>
               <label className="merchant-field">
@@ -287,7 +288,7 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
         <section className="merchant-manager__list">
           <div className="merchant-list-toolbar">
             <div className="merchant-search-box">
-              <span className="merchant-search-box__icon">⌕</span>
+              <span className="merchant-search-box__icon"><Icon name="search" /></span>
               <input
                 type="text"
                 value={merchantSearch}
@@ -296,7 +297,7 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
               />
               {merchantSearch && (
                 <button type="button" className="merchant-search-box__clear" onClick={() => setMerchantSearch('')}>
-                  ×
+                  <Icon name="close" />
                 </button>
               )}
             </div>
@@ -363,7 +364,7 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
                     ) : (
                       <span className="category-trigger-placeholder">Seleccionar categoría...</span>
                     )}
-                    <span className="category-trigger-arrow">{showCategoryPicker ? '▲' : '▼'}</span>
+                    <span className="category-trigger-arrow"><Icon name={showCategoryPicker ? 'chevron-up' : 'chevron-down'} /></span>
                   </button>
                 ) : merchant.categoryName ? (
                   <span className="merchant-category-pill">
@@ -401,12 +402,12 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
             <div className="category-picker-header">
               <span>Seleccionar categoría</span>
               <button type="button" className="category-picker-close" onClick={() => setShowCategoryPicker(false)}>
-                ×
+                <Icon name="close" />
               </button>
             </div>
 
             <div className="category-picker-search-bar">
-              <span className="category-search-icon">🔍</span>
+              <span className="category-search-icon"><Icon name="search" /></span>
               <input
                 className="category-search-input"
                 placeholder="Filtrar categorías..."
@@ -416,7 +417,7 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
               />
               {categorySearch && (
                 <button type="button" className="category-search-clear" onClick={() => setCategorySearch('')}>
-                  ×
+                  <Icon name="close" />
                 </button>
               )}
             </div>
@@ -474,12 +475,12 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
             <div className="category-picker-header">
               <span>Seleccionar categoría</span>
               <button type="button" className="category-picker-close" onClick={() => setShowCreateCategoryPicker(false)}>
-                ×
+                <Icon name="close" />
               </button>
             </div>
 
             <div className="category-picker-search-bar">
-              <span className="category-search-icon">🔍</span>
+              <span className="category-search-icon"><Icon name="search" /></span>
               <input
                 className="category-search-input"
                 placeholder="Filtrar categorías..."
@@ -489,7 +490,7 @@ export const MerchantEditPanel: React.FC<MerchantEditPanelProps> = ({ token, onU
               />
               {categorySearch && (
                 <button type="button" className="category-search-clear" onClick={() => setCategorySearch('')}>
-                  ×
+                  <Icon name="close" />
                 </button>
               )}
             </div>

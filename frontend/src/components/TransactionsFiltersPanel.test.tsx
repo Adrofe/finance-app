@@ -223,8 +223,8 @@ describe('transaction filter controls', () => {
       expect(control.checked).toBe(true);
       expect(control.closest('label')?.classList.contains(selectedClass)).toBe(true);
     }
-    expect(screen.getByRole('checkbox', { name: 'PENDING' }).closest('label')?.style.color).toBe('rgb(133, 77, 14)');
-    expect(screen.getByRole('checkbox', { name: 'TRANSFER' }).closest('label')?.style.color).toBe('rgb(30, 64, 175)');
+    expect(screen.getByRole('checkbox', { name: 'PENDING' }).closest('label')?.style.color).toBe('var(--warn)');
+    expect(screen.getByRole('checkbox', { name: 'TRANSFER' }).closest('label')?.style.color).toBe('var(--info)');
   });
 
   it('exposes the selected dashboard date preset', () => {

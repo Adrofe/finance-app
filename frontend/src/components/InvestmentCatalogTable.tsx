@@ -7,6 +7,7 @@ import {
   INVESTMENT_PRICE_SOURCE_OPTIONS,
 } from '../constants/visualConfig';
 import type { CatalogOption, ExposureSuggestion, InvestmentInstrument, InvestmentInstrumentExposure, InvestmentPlatform, InvestmentType, PriceQuotePreview } from '../types/investments';
+import { Icon } from './Icon';
 import './investment-catalog.css';
 import { InvestmentTypeFilter } from './InvestmentTypeFilter';
 
@@ -815,28 +816,27 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
           className={`ict-toggle-btn${section === 'instruments' ? ' active' : ''}`}
           onClick={() => switchSection('instruments')}
         >
-          🏷 Instruments
+          <Icon name="tag" /> Instruments
         </button>
         <button
           type="button"
           className={`ict-toggle-btn${section === 'platforms' ? ' active' : ''}`}
           onClick={() => switchSection('platforms')}
         >
-          🏦 Platforms
+          <Icon name="bank" /> Platforms
         </button>
         <button
           type="button"
           className={`ict-toggle-btn${section === 'classifications' ? ' active' : ''}`}
           onClick={() => switchSection('classifications')}
         >
-          🌍 Classifications
+          <Icon name="globe" /> Classifications
         </button>
       </div>
 
       {/* ── KPI cards ────────────────────────────────────────────────────── */}
       <div className="ict-kpi-grid">
         <article className="ict-kpi ict-kpi--instruments">
-          <span className="ict-kpi-icon">📦</span>
           <span className="ict-kpi-label">Total activos</span>
           <strong className="ict-kpi-value">{instruments.length}</strong>
           <span className="ict-kpi-sub">
@@ -844,7 +844,6 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
           </span>
         </article>
         <article className="ict-kpi ict-kpi--platforms">
-          <span className="ict-kpi-icon">🏦</span>
           <span className="ict-kpi-label">Plataformas</span>
           <strong className="ict-kpi-value">{platforms.length}</strong>
           <span className="ict-kpi-sub">brokers / custodios</span>
@@ -858,7 +857,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
       {/* ── Toolbar ──────────────────────────────────────────────────────── */}
       <div className="ict-toolbar">
         <div className="ict-search-wrap">
-          <span className="ict-search-icon">🔍</span>
+          <span className="ict-search-icon"><Icon name="search" /></span>
           <input
             type="search"
             className="ict-search"
@@ -894,7 +893,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
               onClick={handleRefreshPrices}
               disabled={refreshingPrices}
             >
-              {refreshingPrices ? '⏳ Actualizando…' : '↻ Refresh prices'}
+              {refreshingPrices ? <><Icon name="refresh" spin /> Actualizando…</> : <><Icon name="refresh" /> Refresh prices</>}
             </button>
           )}
           {section === 'instruments' && (
@@ -904,7 +903,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
               onClick={handleRefreshExposures}
               disabled={refreshingPrices}
             >
-              {refreshingPrices ? '⏳ Actualizando…' : '↻ Refresh exposures'}
+              {refreshingPrices ? <><Icon name="refresh" spin /> Actualizando…</> : <><Icon name="refresh" /> Refresh exposures</>}
             </button>
           )}
           <button
@@ -913,7 +912,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
             onClick={showForm ? closeForm : openCreate}
           >
             {showForm
-              ? '✕ Cancelar'
+              ? <><Icon name="close" /> Cancelar</>
               : section === 'instruments'
                 ? '+ Nuevo activo'
                 : section === 'platforms'
@@ -926,7 +925,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
       {/* ── Error toast ── */}
       {error && (
         <div className="ict-toast-error" role="alert">
-          <span>⚠ {error}</span>
+          <span><Icon name="alert" /> {error}</span>
           <button type="button" onClick={clearError}>Cerrar</button>
         </div>
       )}
@@ -946,7 +945,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                 <span className="ict-quote-eyebrow">Consulta sin guardar</span>
                 <h4 id="ict-quote-title">Precio detectado · {quotePreview.instrument.symbol}</h4>
               </div>
-              <button className="modal-close" type="button" onClick={() => setQuotePreview(null)} aria-label="Cerrar">✕</button>
+              <button className="modal-close" type="button" onClick={() => setQuotePreview(null)} aria-label="Cerrar"><Icon name="close" /></button>
             </div>
             <div className="modal-body">
               {quotePreview.loading ? (
@@ -969,6 +968,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                 <div className="ict-quote-error" role="alert">{quotePreview.error}</div>
               ) : null}
               <div className="modal-actions">
+                <button className="at-btn-secondary" type="button" disabled={quotePreview.saving} onClick={() => setQuotePreview(null)}>Cerrar</button>
                 {quotePreview.quote && (
                   <button
                     className="at-btn-primary"
@@ -979,7 +979,6 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                     {quotePreview.saving ? 'Guardando…' : 'Aplicar y guardar'}
                   </button>
                 )}
-                <button className="at-btn-secondary" type="button" disabled={quotePreview.saving} onClick={() => setQuotePreview(null)}>Cerrar</button>
               </div>
             </div>
           </section>
@@ -1132,7 +1131,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
           <div className="modal ict-manual-price-modal">
             <div className="modal-header">
               <h4>Añadir precio manual</h4>
-              <button className="modal-close" type="button" onClick={closeManualPrice}>✕</button>
+              <button className="modal-close" type="button" onClick={closeManualPrice}><Icon name="close" /></button>
             </div>
             <form onSubmit={submitManualPrice} className="modal-body">
               <div className="modal-row">
@@ -1220,10 +1219,10 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
               {manualError && <div className="modal-error">{manualError}</div>}
 
               <div className="modal-actions">
+                <button className="at-btn-secondary" type="button" onClick={closeManualPrice}>Cancelar</button>
                 <button className="at-btn-primary" type="submit" disabled={manualSubmitting}>
                   {manualSubmitting ? 'Guardando…' : 'Guardar precio'}
                 </button>
-                <button className="at-btn-secondary" type="button" onClick={closeManualPrice}>Cancelar</button>
               </div>
             </form>
           </div>
@@ -1236,7 +1235,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
           <div className="modal">
             <div className="modal-header">
               <h4>{editingId ? 'Edit instrument' : 'New instrument'}</h4>
-              <button className="modal-close" type="button" onClick={closeForm}>✕</button>
+              <button className="modal-close" type="button" onClick={closeForm}><Icon name="close" /></button>
             </div>
             <form onSubmit={submitInstrument} className="modal-body">
               <div className="modal-row">
@@ -1472,10 +1471,10 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
               )}
               {formError && <div className="modal-error">{formError}</div>}
               <div className="modal-actions">
+                <button className="at-btn-secondary" type="button" onClick={closeForm}>Cancel</button>
                 <button className="at-btn-primary" type="submit" disabled={submitting}>
                   {submitting ? 'Saving…' : editingId ? 'Save changes' : 'Create'}
                 </button>
-                <button className="at-btn-secondary" type="button" onClick={closeForm}>Cancel</button>
               </div>
             </form>
           </div>
@@ -1487,7 +1486,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
           <div className="modal ict-exposure-modal">
             <div className="modal-header">
               <h4>Compound exposure editor</h4>
-              <button className="modal-close" type="button" onClick={() => setShowExposureModal(false)}>✕</button>
+              <button className="modal-close" type="button" onClick={() => setShowExposureModal(false)}><Icon name="close" /></button>
             </div>
             <form
               className="modal-body"
@@ -1549,10 +1548,10 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
               </div>
 
               <div className="modal-actions modal-actions--compact">
+                <button className="at-btn-secondary" type="button" onClick={resetExposureForm}>Clear</button>
                 <button className="at-btn-primary" type="submit" disabled={exposureSubmitting}>
                   {exposureSubmitting ? 'Saving…' : exposureEditingId ? 'Update exposure' : 'Add exposure'}
                 </button>
-                <button className="at-btn-secondary" type="button" onClick={resetExposureForm}>Clear</button>
               </div>
 
               {exposureError && <div className="modal-error">{exposureError}</div>}
@@ -1566,8 +1565,8 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                     <span className="ict-exposure-item__bucket">{item.bucketName ?? item.bucketCode ?? '—'}</span>
                     <span className="ict-exposure-item__weight">{Number(item.weightPct).toFixed(2)}%</span>
                     <div className="ict-actions">
-                      <button type="button" className="ict-btn-icon" onClick={() => editExposure(item)}>✏️</button>
-                      <button type="button" className="ict-btn-icon ict-btn-icon--danger" onClick={() => deleteExposure(item)}>🗑</button>
+                      <button type="button" className="ict-btn-icon" onClick={() => editExposure(item)}><Icon name="edit" /></button>
+                      <button type="button" className="ict-btn-icon ict-btn-icon--danger" onClick={() => deleteExposure(item)}><Icon name="trash" /></button>
                     </div>
                   </div>
                 ))}
@@ -1583,7 +1582,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
           <div className="modal">
             <div className="modal-header">
               <h4>{editingId ? 'Edit platform' : 'New platform'}</h4>
-              <button className="modal-close" type="button" onClick={closeForm}>✕</button>
+              <button className="modal-close" type="button" onClick={closeForm}><Icon name="close" /></button>
             </div>
             <form onSubmit={submitPlatform} className="modal-body">
               <div className="modal-row">
@@ -1608,10 +1607,10 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
               </div>
               {formError && <div className="modal-error">{formError}</div>}
               <div className="modal-actions">
+                <button className="at-btn-secondary" type="button" onClick={closeForm}>Cancel</button>
                 <button className="at-btn-primary" type="submit" disabled={submitting}>
                   {submitting ? 'Saving…' : editingId ? 'Save changes' : 'Create'}
                 </button>
-                <button className="at-btn-secondary" type="button" onClick={closeForm}>Cancel</button>
               </div>
             </form>
           </div>
@@ -1624,7 +1623,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
           <div className="modal">
             <div className="modal-header">
               <h4>{editingId ? `Edit ${classificationLabel}` : `New ${classificationLabel}`}</h4>
-              <button className="modal-close" type="button" onClick={closeForm}>✕</button>
+              <button className="modal-close" type="button" onClick={closeForm}><Icon name="close" /></button>
             </div>
             <form onSubmit={submitClassification} className="modal-body">
               <div className="modal-row">
@@ -1649,10 +1648,10 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
               </div>
               {formError && <div className="modal-error">{formError}</div>}
               <div className="modal-actions">
+                <button className="at-btn-secondary" type="button" onClick={closeForm}>Cancel</button>
                 <button className="at-btn-primary" type="submit" disabled={submitting}>
                   {submitting ? 'Saving…' : editingId ? 'Save changes' : 'Create'}
                 </button>
-                <button className="at-btn-secondary" type="button" onClick={closeForm}>Cancel</button>
               </div>
             </form>
           </div>
@@ -1665,7 +1664,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
           <div className="modal" style={{ maxWidth: 420 }}>
             <div className="modal-header">
               <h4>Confirm deletion</h4>
-              <button className="modal-close" type="button" onClick={() => setConfirmDelete(null)}>✕</button>
+              <button className="modal-close" type="button" onClick={() => setConfirmDelete(null)}><Icon name="close" /></button>
             </div>
             <div className="modal-body ict-confirm-body">
               <p>
@@ -1674,10 +1673,10 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                 This action cannot be undone.
               </p>
               <div className="modal-actions">
-                <button className="at-btn-primary" style={{ background: '#991b1b' }} type="button" onClick={handleDelete} disabled={deleting}>
+                <button className="at-btn-secondary" type="button" onClick={() => setConfirmDelete(null)}>Cancel</button>
+                <button className="at-btn-primary" style={{ background: 'var(--neg)', borderColor: 'var(--neg)' }} type="button" onClick={handleDelete} disabled={deleting}>
                   {deleting ? 'Deleting…' : 'Delete'}
                 </button>
-                <button className="at-btn-secondary" type="button" onClick={() => setConfirmDelete(null)}>Cancel</button>
               </div>
             </div>
           </div>
@@ -1757,7 +1756,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                       </span>
                     </td>
                     <td className="ict-td"><span className="ict-muted">{instr.market ?? '—'}</span></td>
-                    <td className="ict-td"><span className="ict-badge" style={{ background: '#f5f3ff', color: '#5b21b6', borderColor: '#ddd6fe' }}>{instr.currency}</span></td>
+                    <td className="ict-td"><span className="ict-badge ict-badge--currency">{instr.currency}</span></td>
                     <td className="ict-td"><span className="ict-muted">{instr.countryName ?? instr.countryCode ?? '—'}</span></td>
                     <td className="ict-td"><span className="ict-muted">{instr.regionName ?? instr.regionCode ?? '—'}</span></td>
                     <td className="ict-td"><span className="ict-muted">{instr.sectorName ?? instr.sectorCode ?? '—'}</span></td>
@@ -1767,14 +1766,14 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                     <td className="ict-td"><span className="ict-muted">{fmtDate(instr.lastPriceAt)}</span></td>
                     <td className="ict-td">
                       {instr.scraperUrl ? (
-                        <a className="ict-scraper-link" href={instr.scraperUrl} target="_blank" rel="noreferrer">🔗 URL</a>
+                        <a className="ict-scraper-link" href={instr.scraperUrl} target="_blank" rel="noreferrer"><Icon name="link" /> URL</a>
                       ) : (
                         <span className="ict-muted">—</span>
                       )}
                     </td>
                     <td className="ict-td">
                       {instr.finectUrl ? (
-                        <a className="ict-scraper-link" href={instr.finectUrl} target="_blank" rel="noreferrer">🔗 Finect</a>
+                        <a className="ict-scraper-link" href={instr.finectUrl} target="_blank" rel="noreferrer"><Icon name="link" /> Finect</a>
                       ) : (
                         <span className="ict-muted">—</span>
                       )}
@@ -1788,19 +1787,19 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                           aria-label={`Probar precio de ${instr.symbol}`}
                           disabled={quotePreview?.instrument.id === instr.id && quotePreview.loading}
                           onClick={() => void handlePreviewPrice(instr)}
-                        >{quotePreview?.instrument.id === instr.id && quotePreview.loading ? '…' : '↻'}</button>
+                        >{quotePreview?.instrument.id === instr.id && quotePreview.loading ? '…' : <Icon name="refresh" />}</button>
                         <button
                           type="button"
                           className="ict-btn-icon"
                           title="Edit"
                           onClick={() => openEdit(instr)}
-                        >✏️</button>
+                        ><Icon name="edit" /></button>
                         <button
                           type="button"
                           className="ict-btn-icon ict-btn-icon--danger"
                           title="Delete"
                           onClick={() => setConfirmDelete({ id: instr.id, name: instr.name })}
-                        >🗑</button>
+                        ><Icon name="trash" /></button>
                       </div>
                     </td>
                   </tr>
@@ -1841,13 +1840,13 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                         className="ict-btn-icon"
                         title="Edit"
                         onClick={() => openEdit(plat)}
-                      >✏️</button>
+                      ><Icon name="edit" /></button>
                       <button
                         type="button"
                         className="ict-btn-icon ict-btn-icon--danger"
                         title="Delete"
                         onClick={() => setConfirmDelete({ id: plat.id, name: plat.name })}
-                      >🗑</button>
+                      ><Icon name="trash" /></button>
                     </div>
                   </td>
                 </tr>
@@ -1886,8 +1885,8 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                     <td className="ict-td"><span className="ict-name">{item.name}</span></td>
                     <td className="ict-td">
                       <div className="ict-actions">
-                        <button type="button" className="ict-btn-icon" title="Edit" onClick={() => openEdit(item)}>✏️</button>
-                        <button type="button" className="ict-btn-icon ict-btn-icon--danger" title="Delete" onClick={() => setConfirmDelete({ id: item.id, name: item.name })}>🗑</button>
+                        <button type="button" className="ict-btn-icon" title="Edit" onClick={() => openEdit(item)}><Icon name="edit" /></button>
+                        <button type="button" className="ict-btn-icon ict-btn-icon--danger" title="Delete" onClick={() => setConfirmDelete({ id: item.id, name: item.name })}><Icon name="trash" /></button>
                       </div>
                     </td>
                   </tr>

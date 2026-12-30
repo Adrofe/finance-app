@@ -1,3 +1,5 @@
+import { BrandMark } from './BrandMark';
+
 type LoginFormProps = {
   loading: boolean;
   error: string;
@@ -14,12 +16,13 @@ export function LoginForm({ loading, error, realm, onSubmit }: LoginFormProps) {
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={handleSubmit}>
+        <BrandMark />
         <h1>Finance App Login</h1>
         <p>Continue with Keycloak secure login (Authorization Code + PKCE).</p>
 
         {error && <p className="state error">{error}</p>}
 
-        <button className="btn" type="submit" disabled={loading}>
+        <button className="btn primary" type="submit" disabled={loading}>
           {loading ? 'Redirecting...' : 'Login with Keycloak'}
         </button>
 

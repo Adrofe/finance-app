@@ -13,15 +13,15 @@ type InvestmentTypeVisual = {
 
 const DEFAULT_INVESTMENT_TYPE_VISUAL: InvestmentTypeVisual = {
   emoji: '📊',
-  color: '#0f766e',
-  background: '#ccfbf1',
+  color: 'var(--ink-2)',
+  background: 'var(--surface-3)',
 };
 
 const INVESTMENT_TYPE_VISUALS: Record<string, InvestmentTypeVisual> = {
-  FUND: { emoji: '💰', color: '#9a3412', background: '#ffedd5' },
-  ETF: { emoji: '🗂️', color: '#0f766e', background: '#ccfbf1' },
-  CRYPTO: { emoji: '₿', color: '#a16207', background: '#fef3c7' },
-  STOCK: { emoji: '📈', color: '#1d4ed8', background: '#dbeafe' },
+  FUND: { emoji: '💰', color: 'var(--brand)', background: 'var(--brand-soft)' },
+  ETF: { emoji: '🗂️', color: 'var(--info)', background: 'var(--info-soft)' },
+  CRYPTO: { emoji: '₿', color: 'var(--warn)', background: 'var(--warn-soft)' },
+  STOCK: { emoji: '📈', color: 'var(--pos)', background: 'var(--pos-soft)' },
 };
 
 export const INVESTMENT_MARKET_OPTIONS: SelectOption[] = [
@@ -59,127 +59,127 @@ export const INVESTMENT_PRICE_SOURCE_OPTIONS: SelectOption[] = [
 
 export const CATEGORY_VISUALS: Record<string, { emoji: string; color: string }> = {
   // --- Parent categories (codes from DB seed) ---
-  'FOOD':   { emoji: '🍽️', color: '#F44336' },
-  'PURCH':  { emoji: '🛍️', color: '#673AB7' },
-  'ENT':    { emoji: '🎭', color: '#E91E63' },
-  'SUBSCR': { emoji: '📺', color: '#9C27B0' },
-  'HEALTH': { emoji: '🏥', color: '#4CAF50' },
-  'TRANSP': { emoji: '🚗', color: '#2196F3' },
-  'DWELL':  { emoji: '🏠', color: '#FF9800' },
-  'INSUR':  { emoji: '🛡️', color: '#607D8B' },
-  'TAXES':  { emoji: '🧾', color: '#795548' },
-  'COMM':   { emoji: '💳', color: '#FF5722' },
-  'EDU':    { emoji: '🎓', color: '#3F51B5' },
-  'DON':    { emoji: '❤️', color: '#E91E63' },
-  'INC':    { emoji: '💵', color: '#4CAF50' },
-  'SAV':    { emoji: '📈', color: '#009688' },
-  'INT':    { emoji: '🔄', color: '#607D8B' },
-  'ADJ':    { emoji: '⚖️', color: '#9E9E9E' },
-  'OTH':    { emoji: '📦', color: '#9E9E9E' },
-  'TRAVEL': { emoji: '🧳', color: '#0288D1' },
+  'FOOD':   { emoji: '🍽️', color: '#b8564a' },
+  'PURCH':  { emoji: '🛍️', color: '#6c53a7' },
+  'ENT':    { emoji: '🎭', color: '#b24f63' },
+  'SUBSCR': { emoji: '📺', color: '#8c4e97' },
+  'HEALTH': { emoji: '🏥', color: '#498e4a' },
+  'TRANSP': { emoji: '🚗', color: '#337ec1' },
+  'DWELL':  { emoji: '🏠', color: '#bc731d' },
+  'INSUR':  { emoji: '🛡️', color: '#4d778a' },
+  'TAXES':  { emoji: '🧾', color: '#825c4e' },
+  'COMM':   { emoji: '💳', color: '#bc5c41' },
+  'EDU':    { emoji: '🎓', color: '#4e60aa' },
+  'DON':    { emoji: '❤️', color: '#b24f63' },
+  'INC':    { emoji: '💵', color: '#498e4a' },
+  'SAV':    { emoji: '📈', color: '#318379' },
+  'INT':    { emoji: '🔄', color: '#4d778a' },
+  'ADJ':    { emoji: '⚖️', color: '#7e7e7e' },
+  'OTH':    { emoji: '📦', color: '#7e7e7e' },
+  'TRAVEL': { emoji: '🧳', color: '#2f7aaf' },
 
   // --- Food subcategories ---
-  'FOOD.SUP':  { emoji: '🛒', color: '#EF9A9A' },
-  'FOOD.REST': { emoji: '🍴', color: '#E57373' },
-  'FOOD.BAR': { emoji: '🍸', color: '#D81B60' },
-  'FOOD.DEL':  { emoji: '🛵', color: '#EF5350' },
-  'FOOD.OTH':  { emoji: '🍱', color: '#F44336' },
+  'FOOD.SUP':  { emoji: '🛒', color: '#b07474' },
+  'FOOD.REST': { emoji: '🍴', color: '#b46261' },
+  'FOOD.BAR': { emoji: '🍸', color: '#ad4b62' },
+  'FOOD.DEL':  { emoji: '🛵', color: '#ba5651' },
+  'FOOD.OTH':  { emoji: '🍱', color: '#b8564a' },
 
   // --- Purchases subcategories ---
-  'PURCH.CLOTH': { emoji: '👕', color: '#CE93D8' },
-  'PURCH.ELEC':  { emoji: '📱', color: '#BA68C8' },
-  'PURCH.HOME':  { emoji: '🛋️', color: '#AB47BC' },
-  'PURCH.BOOK':  { emoji: '📚', color: '#9C27B0' },
-  'PURCH.GIFT':  { emoji: '🎁', color: '#8E24AA' },
-  'PURCH.OTH':   { emoji: '📦', color: '#7B1FA2' },
+  'PURCH.CLOTH': { emoji: '👕', color: '#9c72a3' },
+  'PURCH.ELEC':  { emoji: '📱', color: '#995ea3' },
+  'PURCH.HOME':  { emoji: '🛋️', color: '#93549e' },
+  'PURCH.BOOK':  { emoji: '📚', color: '#8c4e97' },
+  'PURCH.GIFT':  { emoji: '🎁', color: '#864c97' },
+  'PURCH.OTH':   { emoji: '📦', color: '#7d4a97' },
 
   // --- Entertainment subcategories ---
-  'ENT.MOV':  { emoji: '🎬', color: '#F48FB1' },
-  'ENT.CONC': { emoji: '🎵', color: '#F06292' },
-  'ENT.MUS':  { emoji: '🎸', color: '#EC407A' },
-  'ENT.GAME': { emoji: '🎮', color: '#E91E63' },
-  'ENT.OTH':  { emoji: '🎭', color: '#D81B60' },
+  'ENT.MOV':  { emoji: '🎬', color: '#b56d84' },
+  'ENT.CONC': { emoji: '🎵', color: '#ba5877' },
+  'ENT.MUS':  { emoji: '🎸', color: '#b5526d' },
+  'ENT.GAME': { emoji: '🎮', color: '#b24f63' },
+  'ENT.OTH':  { emoji: '🎭', color: '#ad4b62' },
 
-  'ENT.GAME.PC':     { emoji: '💻', color: '#AD1457' },
-  'ENT.GAME.MOB':    { emoji: '📲', color: '#880E4F' },
-  'ENT.GAME.SWITCH': { emoji: '🕹️', color: '#C2185B' },
-  'ENT.GAME.OTH':    { emoji: '🎮', color: '#D81B60' },
+  'ENT.GAME.PC':     { emoji: '💻', color: '#a14261' },
+  'ENT.GAME.MOB':    { emoji: '📲', color: '#923e62' },
+  'ENT.GAME.SWITCH': { emoji: '🕹️', color: '#a74661' },
+  'ENT.GAME.OTH':    { emoji: '🎮', color: '#ad4b62' },
 
   // --- Subscriptions ---
-  'SUBSCR.STREAM': { emoji: '📺', color: '#CE93D8' },
-  'SUBSCR.SOFT':   { emoji: '💾', color: '#BA68C8' },
-  'SUBSCR.OTH':    { emoji: '🔔', color: '#AB47BC' },
+  'SUBSCR.STREAM': { emoji: '📺', color: '#9c72a3' },
+  'SUBSCR.SOFT':   { emoji: '💾', color: '#995ea3' },
+  'SUBSCR.OTH':    { emoji: '🔔', color: '#93549e' },
 
   // --- Health ---
-  'HEALTH.MED':   { emoji: '⚕️', color: '#81C784' },
-  'HEALTH.PHARM': { emoji: '💊', color: '#66BB6A' },
-  'HEALTH.GYM':   { emoji: '🏋️', color: '#4CAF50' },
-  'HEALTH.OTH':   { emoji: '🏥', color: '#43A047' },
+  'HEALTH.MED':   { emoji: '⚕️', color: '#639465' },
+  'HEALTH.PHARM': { emoji: '💊', color: '#559158' },
+  'HEALTH.GYM':   { emoji: '🏋️', color: '#498e4a' },
+  'HEALTH.OTH':   { emoji: '🏥', color: '#478849' },
 
   // --- Transport ---
-  'TRANSP.PUBLIC':  { emoji: '🚌', color: '#64B5F6' },
-  'TRANSP.TAXI':    { emoji: '🚕', color: '#42A5F5' },
-  'TRANSP.FUEL':    { emoji: '⛽', color: '#2196F3' },
-  'TRANSP.MAINT':   { emoji: '🔧', color: '#1E88E5' },
-  'TRANSP.OTH':     { emoji: '🚗', color: '#1976D2' },
+  'TRANSP.PUBLIC':  { emoji: '🚌', color: '#518ab8' },
+  'TRANSP.TAXI':    { emoji: '🚕', color: '#4084bd' },
+  'TRANSP.FUEL':    { emoji: '⛽', color: '#337ec1' },
+  'TRANSP.MAINT':   { emoji: '🔧', color: '#3478bc' },
+  'TRANSP.OTH':     { emoji: '🚗', color: '#3571b4' },
 
   // --- Travel ---
-  'TRAVEL.FLIGHT':  { emoji: '✈️', color: '#0288D1' },
-  'TRAVEL.HOTEL':   { emoji: '🏨', color: '#0277BD' },
-  'TRAVEL.TRANSIT': { emoji: '🚆', color: '#039BE5' },
-  'TRAVEL.CAR':     { emoji: '🚙', color: '#01579B' },
-  'TRAVEL.OTH':     { emoji: '🧳', color: '#0288D1' },
+  'TRAVEL.FLIGHT':  { emoji: '✈️', color: '#2f7aaf' },
+  'TRAVEL.HOTEL':   { emoji: '🏨', color: '#3273a6' },
+  'TRAVEL.TRANSIT': { emoji: '🚆', color: '#2c81b7' },
+  'TRAVEL.CAR':     { emoji: '🚙', color: '#346699' },
+  'TRAVEL.OTH':     { emoji: '🧳', color: '#2f7aaf' },
 
   // --- Dwelling ---
-  'DWELL.RENT':  { emoji: '🏠', color: '#FFCC02' },
-  'DWELL.UTIL':  { emoji: '💡', color: '#FFB300' },
-  'DWELL.MAINT': { emoji: '🔨', color: '#FFA000' },
-  'DWELL.OTH':   { emoji: '🏡', color: '#FF8F00' },
+  'DWELL.RENT':  { emoji: '🏠', color: '#af8c11' },
+  'DWELL.UTIL':  { emoji: '💡', color: '#b68015' },
+  'DWELL.MAINT': { emoji: '🔨', color: '#ba771a' },
+  'DWELL.OTH':   { emoji: '🏡', color: '#bc6f23' },
 
   // --- Insurance ---
-  'INSUR.LIFE': { emoji: '❤️', color: '#90A4AE' },
-  'INSUR.VEH':  { emoji: '🚗', color: '#78909C' },
-  'INSUR.HOME': { emoji: '🏠', color: '#607D8B' },
-  'INSUR.OTH':  { emoji: '🛡️', color: '#546E7A' },
+  'INSUR.LIFE': { emoji: '❤️', color: '#5c869a' },
+  'INSUR.VEH':  { emoji: '🚗', color: '#557e92' },
+  'INSUR.HOME': { emoji: '🏠', color: '#4d778a' },
+  'INSUR.OTH':  { emoji: '🛡️', color: '#477184' },
 
   // --- Taxes ---
-  'TAXES.STATE': { emoji: '🧾', color: '#A1887F' },
-  'TAXES.FED':   { emoji: '🏛️', color: '#8D6E63' },
-  'TAXES.OTH':   { emoji: '💰', color: '#795548' },
+  'TAXES.STATE': { emoji: '🧾', color: '#956e60' },
+  'TAXES.FED':   { emoji: '🏛️', color: '#8c6557' },
+  'TAXES.OTH':   { emoji: '💰', color: '#825c4e' },
 
   // --- Commissions ---
-  'COMM.BANK':   { emoji: '🏦', color: '#FF8A65' },
-  'COMM.INVEST': { emoji: '📊', color: '#FF7043' },
-  'COMM.OTH':    { emoji: '💳', color: '#FF5722' },
+  'COMM.BANK':   { emoji: '🏦', color: '#be6b50' },
+  'COMM.INVEST': { emoji: '📊', color: '#c06043' },
+  'COMM.OTH':    { emoji: '💳', color: '#bc5c41' },
 
   // --- Education ---
-  'EDU.COURSE': { emoji: '📓', color: '#7986CB' },
-  'EDU.BOOK':   { emoji: '📚', color: '#5C6BC0' },
-  'EDU.CERT':   { emoji: '🏅', color: '#3F51B5' },
-  'EDU.OTH':    { emoji: '🎓', color: '#3949AB' },
+  'EDU.COURSE': { emoji: '📓', color: '#6a74a6' },
+  'EDU.BOOK':   { emoji: '📚', color: '#5d69a8' },
+  'EDU.CERT':   { emoji: '🏅', color: '#4e60aa' },
+  'EDU.OTH':    { emoji: '🎓', color: '#4c5da6' },
 
   // --- Donations ---
-  'DON.CHAR': { emoji: '🤝', color: '#F48FB1' },
-  'DON.OTH':  { emoji: '❤️', color: '#E91E63' },
+  'DON.CHAR': { emoji: '🤝', color: '#b56d84' },
+  'DON.OTH':  { emoji: '❤️', color: '#b24f63' },
 
   // --- Income ---
-  'INC.SAL':    { emoji: '💼', color: '#A5D6A7' },
-  'INC.BON':    { emoji: '🎯', color: '#81C784' },
-  'INC.DIV':    { emoji: '📊', color: '#66BB6A' },
-  'INC.RENT':   { emoji: '🏠', color: '#4CAF50' },
-  'INC.INVEST': { emoji: '📈', color: '#43A047' },
-  'INC.SELL':   { emoji: '🏷️', color: '#388E3C' },
-  'INC.CASH':   { emoji: '💸', color: '#2E7D32' },
-  'INC.OTH':    { emoji: '💵', color: '#1B5E20' },
+  'INC.SAL':    { emoji: '💼', color: '#759877' },
+  'INC.BON':    { emoji: '🎯', color: '#639465' },
+  'INC.DIV':    { emoji: '📊', color: '#559158' },
+  'INC.RENT':   { emoji: '🏠', color: '#498e4a' },
+  'INC.INVEST': { emoji: '📈', color: '#478849' },
+  'INC.SELL':   { emoji: '🏷️', color: '#458146' },
+  'INC.CASH':   { emoji: '💸', color: '#437a44' },
+  'INC.OTH':    { emoji: '💵', color: '#3f6d40' },
 
   // --- Savings / Investments ---
-  'SAV.FIXED':  { emoji: '🏦', color: '#80CBC4' },
-  'SAV.STOCKS': { emoji: '📈', color: '#4DB6AC' },
-  'SAV.BONDS':  { emoji: '📜', color: '#26A69A' },
-  'SAV.ETFS':   { emoji: '🗂️', color: '#009688' },
-  'SAV.FUNDS':  { emoji: '💰', color: '#00897B' },
-  'SAV.CRYPTO': { emoji: '₿',  color: '#00796B' },
-  'SAV.OTH':    { emoji: '💎', color: '#00695C' },
+  'SAV.FIXED':  { emoji: '🏦', color: '#60948f' },
+  'SAV.STOCKS': { emoji: '📈', color: '#468e87' },
+  'SAV.BONDS':  { emoji: '📜', color: '#378980' },
+  'SAV.ETFS':   { emoji: '🗂️', color: '#318379' },
+  'SAV.FUNDS':  { emoji: '💰', color: '#337e73' },
+  'SAV.CRYPTO': { emoji: '₿',  color: '#35776c' },
+  'SAV.OTH':    { emoji: '💎', color: '#377166' },
   
 };
 
@@ -244,7 +244,7 @@ export function getCategoryVisual(code: string): { emoji: string; color: string 
   return (
     CATEGORY_VISUALS[upperCode] ||
     CATEGORY_VISUALS[upperCode.split('.')[0]] ||
-    { emoji: '📦', color: '#9E9E9E' }
+    { emoji: '📦', color: '#8a7d86' }
   );
 }
 

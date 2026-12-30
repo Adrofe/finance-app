@@ -18,6 +18,7 @@ import type {
   InvestmentPosition,
   InvestmentType,
 } from '../types/investments';
+import { Icon } from './Icon';
 import './investment-operations.css';
 import { InvestmentTypeFilter } from './InvestmentTypeFilter';
 
@@ -488,8 +489,8 @@ export const InvestmentOperationsTable: React.FC<Props> = ({ token, onUnauthoriz
   }, [form.type, selectedInstrumentType, transactionCategories]);
 
   const integratedTransactionTitle = form.type === 'BUY'
-    ? '💳 Compra enlazada a cuenta'
-    : '💳 Venta enlazada a cuenta';
+    ? 'Compra enlazada a cuenta'
+    : 'Venta enlazada a cuenta';
 
   const integratedTransactionDescription = useMemo(() => {
     const label = selectedInstrument?.symbol || selectedInstrument?.name || form.positionName.trim() || 'inversión';
@@ -550,7 +551,7 @@ export const InvestmentOperationsTable: React.FC<Props> = ({ token, onUnauthoriz
         </div>
 
         <button className={`iot-btn-add${showForm ? ' iot-btn-add--cancel' : ''}`} type="button" onClick={() => showForm ? closeForm() : openCreate()} disabled={catalogLoading && !showForm}>
-          {showForm ? '✕ Cancelar' : '+ Nueva operación'}
+          {showForm ? <><Icon name="close" /> Cancelar</> : '+ Nueva operación'}
         </button>
       </div>
 
@@ -566,7 +567,7 @@ export const InvestmentOperationsTable: React.FC<Props> = ({ token, onUnauthoriz
               { value: 'LAST_3_MONTHS', label: 'Últimos 3m' },
               { value: 'LAST_YEAR',     label: 'Último año' },
               { value: 'PREVIOUS_YEAR', label: 'Año pasado' },
-              { value: 'CUSTOM',        label: '📅 Personalizado' },
+              { value: 'CUSTOM',        label: <><Icon name="calendar" /> Personalizado</> },
             ] as { value: DatePreset; label: string }[]).map(({ value, label }) => (
               <button
                 key={value}
@@ -605,7 +606,7 @@ export const InvestmentOperationsTable: React.FC<Props> = ({ token, onUnauthoriz
               aria-pressed={operationFilter === 'ALL'}
               onClick={() => setOperationFilter('ALL')}
             >
-              📊 Todas
+              Todas
             </button>
             <button
               type="button"
@@ -613,7 +614,7 @@ export const InvestmentOperationsTable: React.FC<Props> = ({ token, onUnauthoriz
               aria-pressed={operationFilter === 'BUY'}
               onClick={() => setOperationFilter('BUY')}
             >
-              🔴 Compra
+              Compra
             </button>
             <button
               type="button"
@@ -621,7 +622,7 @@ export const InvestmentOperationsTable: React.FC<Props> = ({ token, onUnauthoriz
               aria-pressed={operationFilter === 'SELL'}
               onClick={() => setOperationFilter('SELL')}
             >
-              🟢 Venta
+              Venta
             </button>
           </div>
         </div>
@@ -647,7 +648,7 @@ export const InvestmentOperationsTable: React.FC<Props> = ({ token, onUnauthoriz
 
       {error && (
         <div className="iot-toast-error" role="alert">
-          <span>⚠ {error}</span>
+          <span><Icon name="alert" /> {error}</span>
           <button type="button" onClick={() => clearError()}>Cerrar</button>
         </div>
       )}
@@ -674,7 +675,7 @@ export const InvestmentOperationsTable: React.FC<Props> = ({ token, onUnauthoriz
             )}
             <div className="modal-header">
               <h4>{editingId ? 'Editar operación' : 'Añadir operación'}</h4>
-              <button className="modal-close" type="button" onClick={closeForm}>✕</button>
+              <button className="modal-close" type="button" onClick={closeForm}><Icon name="close" /></button>
             </div>
 
             <form className="modal-body iot-form" onSubmit={submit}>
@@ -844,7 +845,7 @@ export const InvestmentOperationsTable: React.FC<Props> = ({ token, onUnauthoriz
               {formError && <p className="modal-error">{formError}</p>}
 
               <div className="modal-actions">
-                <button className="btn" type="button" onClick={closeForm} disabled={submitting}>Cancelar</button>
+                <button className="btn secondary" type="button" onClick={closeForm} disabled={submitting}>Cancelar</button>
                 <button className="btn primary" type="submit" disabled={submitting}>{submitting ? 'Guardando…' : editingId ? 'Guardar cambios' : 'Crear operación'}</button>
               </div>
             </form>
@@ -891,7 +892,7 @@ export const InvestmentOperationsTable: React.FC<Props> = ({ token, onUnauthoriz
                 </p>
               )}
               <div className="modal-actions">
-                <button className="btn" type="button" onClick={() => setConfirmDelete(null)} disabled={deleting}>Cancelar</button>
+                <button className="btn secondary" type="button" onClick={() => setConfirmDelete(null)} disabled={deleting}>Cancelar</button>
                 <button className="btn danger" type="button" onClick={confirmDeleteOperation} disabled={deleting}>{deleting ? 'Eliminando…' : 'Eliminar'}</button>
               </div>
             </div>
@@ -959,21 +960,21 @@ export const InvestmentOperationsTable: React.FC<Props> = ({ token, onUnauthoriz
                         title={`Ver transacción bancaria #${operation.linkedTransactionId}`}
                         onClick={() => dispatchNavigateToTransaction(operation.linkedTransactionId!)}
                       >
-                        🏦 Ver transacción
+                        <Icon name="bank" /> Ver transacción
                       </button>
                     )}
                     {!operation.linkedTransactionId && !operation.notes?.trim() && '—'}
                   </td>
                   <td className="iot-td">
                     <div className="iot-actions">
-                      <button className="iot-btn-icon" type="button" onClick={() => openEdit(operation)} title="Editar operación">✏️</button>
+                      <button className="iot-btn-icon" type="button" onClick={() => openEdit(operation)} title="Editar operación"><Icon name="edit" /></button>
                       <button
                         className="iot-btn-icon danger"
                         type="button"
                         onClick={() => setConfirmDelete({ id: operation.id, label: `${operation.type} · ${fmtDate(operation.operationDate)}`, linkedTransactionId: operation.linkedTransactionId })}
                         title="Eliminar operación"
                       >
-                        🗑️
+                        <Icon name="trash" />
                       </button>
                     </div>
                   </td>

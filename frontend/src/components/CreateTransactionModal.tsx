@@ -6,6 +6,7 @@ import { fetchTransactionTemplates } from '../services/transactionTemplatesServi
 import { isAccountActive } from '../types/account';
 import { CatalogService, Account, Tag, Merchant, TransactionCategory, TransactionType } from '../services/catalogService';
 import { getCategoryVisual, getMerchantLogo, getInstitutionLogo, sortCategoryParents } from '../constants/visualConfig';
+import { Icon } from './Icon';
 import './CreateTransactionModal.css';
 
 type TransactionModalInitialValues = Partial<CreateTransactionRequest>;
@@ -560,7 +561,7 @@ export function CreateTransactionModal({
       <div className="transaction-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-modal-title" onClick={e => e.stopPropagation()}>
         <div className="transaction-modal-header">
           <h2 id="transaction-modal-title">{title || (templateEditor ? 'Nueva plantilla' : 'Nueva transacción')}</h2>
-          <button type="button" className="ctm-close" aria-label="Cerrar" onClick={onClose} disabled={loading}>×</button>
+          <button type="button" className="ctm-close" aria-label="Cerrar" onClick={onClose} disabled={loading}><Icon name="close" /></button>
         </div>
 
         <form onSubmit={handleSubmit} onInvalidCapture={event => {
@@ -628,7 +629,7 @@ export function CreateTransactionModal({
                     ) : (
                       <span className="category-trigger-placeholder">{sourceAccountId ? 'Cuenta no disponible' : templateEditor ? 'Sin cuenta predeterminada' : 'Selecciona la cuenta origen'}</span>
                     )}
-                    <span className="category-trigger-arrow">{sourceAccountOpen ? '▲' : '▼'}</span>
+                    <span className="category-trigger-arrow"><Icon name={sourceAccountOpen ? 'chevron-up' : 'chevron-down'} /></span>
                   </button>
 
                   {sourceAccountOpen && (
@@ -677,7 +678,7 @@ export function CreateTransactionModal({
                       ) : (
                         <span className="category-trigger-placeholder">{destinationAccountId ? 'Cuenta no disponible' : templateEditor ? 'Sin cuenta predeterminada' : 'Selecciona la cuenta destino'}</span>
                       )}
-                      <span className="category-trigger-arrow">{destinationAccountOpen ? '▲' : '▼'}</span>
+                      <span className="category-trigger-arrow"><Icon name={destinationAccountOpen ? 'chevron-up' : 'chevron-down'} /></span>
                     </button>
 
                     {destinationAccountOpen && (
@@ -770,7 +771,7 @@ export function CreateTransactionModal({
                   ) : (
                     <span className="category-trigger-placeholder">Seleccionar categoría...</span>
                   )}
-                  <span className="category-trigger-arrow">{showCategoryPicker ? '▲' : '▼'}</span>
+                  <span className="category-trigger-arrow"><Icon name={showCategoryPicker ? 'chevron-up' : 'chevron-down'} /></span>
                 </button>
               </div>
 
@@ -793,12 +794,12 @@ export function CreateTransactionModal({
                         aria-label="Cerrar categorías"
                         onClick={() => setShowCategoryPicker(false)}
                       >
-                        ×
+                        <Icon name="close" />
                       </button>
                     </div>
 
                     <div className="category-picker-search-bar">
-                      <span className="category-search-icon">🔍</span>
+                      <span className="category-search-icon"><Icon name="search" /></span>
                       <input
                         className="category-search-input"
                         placeholder="Filtrar categorías..."
@@ -807,7 +808,7 @@ export function CreateTransactionModal({
                         autoFocus
                       />
                       {categorySearch && (
-                        <button type="button" className="category-search-clear" onClick={() => setCategorySearch('')}>×</button>
+                        <button type="button" className="category-search-clear" onClick={() => setCategorySearch('')}><Icon name="close" /></button>
                       )}
                     </div>
 
@@ -889,7 +890,7 @@ export function CreateTransactionModal({
                           if (!descriptionEdited.current) setDescription('');
                         }}
                       >
-                        ×
+                        <Icon name="close" />
                       </button>
                     </div>
                   ) : (
@@ -927,7 +928,7 @@ export function CreateTransactionModal({
                             onMouseDown={e => e.preventDefault()}
                             onClick={() => { setMerchantDraft({ name: merchantQuery.trim(), categoryId, defaultDescription: description }); setMerchantOpen(false); }}
                           >
-                            ➕ Crear "{merchantQuery.trim()}"
+                            <Icon name="plus" /> Crear "{merchantQuery.trim()}"
                           </button>
                         </>
                       )}
@@ -983,7 +984,7 @@ export function CreateTransactionModal({
                           onMouseDown={e => e.preventDefault()}
                           onClick={() => { toggleTag(tag.id); setTagQuery(''); }}
                         >
-                          <span>🏷️</span>
+                          <span><Icon name="tag" /></span>
                           <span>{tag.name}</span>
                           {selectedTags.includes(tag.id) && <span className="item-check">✓</span>}
                         </button>
@@ -997,7 +998,7 @@ export function CreateTransactionModal({
                             onMouseDown={e => e.preventDefault()}
                             onClick={() => handleCreateTag(tagQuery.trim())}
                           >
-                            ➕ Crear "{tagQuery.trim()}"
+                            <Icon name="plus" /> Crear "{tagQuery.trim()}"
                           </button>
                         </>
                       )}
@@ -1015,7 +1016,7 @@ export function CreateTransactionModal({
                       return tag ? (
                         <button type="button" key={tagId} className="tag-pill" aria-label={`Quitar etiqueta ${tag.name}`} onClick={() => toggleTag(tagId)}>
                           {tag.name}
-                          <span className="tag-pill-remove">×</span>
+                          <span className="tag-pill-remove"><Icon name="close" /></span>
                         </button>
                       ) : null;
                     })}
@@ -1131,7 +1132,7 @@ export function CreateTransactionModal({
                     onChange={e => { setRoundingEnabled(e.target.checked); if (!e.target.checked) setRoundingAccountId(undefined); }}
                     className="tax-toggle-checkbox"
                   />
-                  🪙 Redondeo al euro
+                  <Icon name="coins" /> Redondeo al euro
                 </label>
 
                 {roundingEnabled && (
@@ -1158,7 +1159,7 @@ export function CreateTransactionModal({
                         })() : (
                           <span className="category-trigger-placeholder">Selecciona cuenta destino…</span>
                         )}
-                        <span className="category-trigger-arrow">{roundingAccountOpen ? '▲' : '▼'}</span>
+                        <span className="category-trigger-arrow"><Icon name={roundingAccountOpen ? 'chevron-up' : 'chevron-down'} /></span>
                       </button>
 
                       {roundingAccountOpen && (

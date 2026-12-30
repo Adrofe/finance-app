@@ -14,6 +14,7 @@ import type { TaxType, TransactionTemplate } from '../types/banking';
 import { fetchTransactionTemplates } from '../services/transactionTemplatesService';
 import { isAccountActive } from '../types/account';
 import axios from 'axios';
+import { Icon } from './Icon';
 import './BatchTransactionModal.css';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -563,7 +564,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
           ) : (
             <span className="btm-placeholder">Selecciona cuenta…</span>
           )}
-          <span className="btm-dropdown-arrow">{accountOpen ? '▲' : '▼'}</span>
+          <span className="btm-dropdown-arrow"><Icon name={accountOpen ? 'chevron-up' : 'chevron-down'} /></span>
         </button>
       </div>
     </div>
@@ -580,7 +581,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
             onChange={e => { setRoundingEnabled(e.target.checked); if (!e.target.checked) setRoundingAccountId(''); }}
             disabled={saving}
           />
-          <span>🪙 Redondeo</span>
+          <span><Icon name="coins" /> Redondeo</span>
         </label>
         {roundingEnabled && (
           <div className="btm-rounding-account">
@@ -609,7 +610,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
                 ) : (
                   <span className="btm-placeholder">Cuenta destino…</span>
                 )}
-                <span className="btm-dropdown-arrow">{roundingAccountOpen ? '▲' : '▼'}</span>
+                <span className="btm-dropdown-arrow"><Icon name={roundingAccountOpen ? 'chevron-up' : 'chevron-down'} /></span>
               </button>
             </div>
           </div>
@@ -675,7 +676,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
         <div className="btm-header">
           <div className="btm-header-inner">
             <div className="btm-header-title">
-              <span style={{ fontSize: 24 }}>📋</span>
+              <span style={{ fontSize: 24 }}><Icon name="clipboard" /></span>
               <h2>Asistente de entrada en lote</h2>
             </div>
             <div className="btm-header-sub">Añade múltiples transacciones a la vez</div>
@@ -687,18 +688,18 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
               onClick={() => !saving && setMode('mass')}
               title="Mismo concepto para todas las filas"
             >
-              📊 Masivo
+              <Icon name="chart" /> Masivo
             </button>
             <button
               className={`btm-mode-tab${mode === 'flex' ? ' active' : ''}`}
               onClick={() => !saving && setMode('flex')}
               title="Cada fila con sus propios campos"
             >
-              ✏️ Personalizado
+              <Icon name="edit" /> Personalizado
             </button>
           </div>
 
-          <button className="btm-close" onClick={() => !saving && onClose()} title="Cerrar">✕</button>
+          <button className="btm-close" onClick={() => !saving && onClose()} title="Cerrar"><Icon name="close" /></button>
         </div>
 
         {/* Result banner */}
@@ -739,7 +740,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
             </div>
 
             <div className="btm-date-helper">
-              <span className="btm-date-helper-label">📅 Añadir una fila por día:</span>
+              <span className="btm-date-helper-label"><Icon name="calendar" /> Añadir una fila por día:</span>
               <input type="date" className="btm-date-input" value={rangeFrom} onChange={e => setRangeFrom(e.target.value)} disabled={saving} title="Desde" />
               <span className="btm-date-helper-sep">→</span>
               <input type="date" className="btm-date-input" value={rangeTo} onChange={e => setRangeTo(e.target.value)} disabled={saving} title="Hasta" />
@@ -778,7 +779,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
                         <td><input type="number" className="btm-cell-input" value={row.net} onChange={e => updateMassRow(row.id, 'net', e.target.value)} placeholder="0.00" step="0.01" disabled={saving} ref={isLast ? lastNetRef : undefined} /></td>
                         <td><input type="number" className="btm-cell-input" value={row.tax} onChange={e => updateMassRow(row.id, 'tax', e.target.value)} placeholder="0.00" step="0.01" disabled={saving} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addBlankMassRow(); } }} /></td>
                         <td><span className={`btm-cell-gross${gross === 0 ? ' zero' : ''}`}>{gross !== 0 ? fmtEur(gross) : '—'}</span></td>
-                        <td><button className="btm-btn-del-row" onClick={() => deleteMassRow(row.id)} disabled={saving} title="Eliminar fila">✕</button></td>
+                        <td><button className="btm-btn-del-row" onClick={() => deleteMassRow(row.id)} disabled={saving} title="Eliminar fila"><Icon name="close" /></button></td>
                       </tr>
                     );
                   })}
@@ -829,7 +830,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
                 )}
               </div>
               <div className="btm-config-hint">
-                <span>✏️</span>
+                <span><Icon name="edit" /></span>
                 <span>Modo personalizado: cada fila tiene su propia fecha, descripción, categoría, comercio, tags e importes. La plantilla añade una fila editable; la cuenta sigue siendo común a todas.</span>
               </div>
             </div>
@@ -900,7 +901,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
                               <span className="btm-cell-chip-logo">{getMerchantLogo(rowMrch.name)}</span>
                               <span className="btm-cell-chip-label">{rowMrch.name}</span>
                               <button type="button" className="btm-cell-chip-clear"
-                                onClick={() => updateFlexRow(row.id, { merchantId: '' })}>×</button>
+                                onClick={() => updateFlexRow(row.id, { merchantId: '' })}><Icon name="close" /></button>
                             </div>
                           ) : (
                             <button
@@ -969,7 +970,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
 
                         {/* Delete */}
                         <td>
-                          <button className="btm-btn-del-row" onClick={() => deleteFlexRow(row.id)} disabled={saving} title="Eliminar fila">✕</button>
+                          <button className="btm-btn-del-row" onClick={() => deleteFlexRow(row.id)} disabled={saving} title="Eliminar fila"><Icon name="close" /></button>
                         </td>
                       </tr>
                     );
@@ -1021,10 +1022,10 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
         <div className="category-picker-dialog" onClick={e => e.stopPropagation()}>
           <div className="category-picker-header">
             <span>Seleccionar categoría</span>
-            <button type="button" className="category-picker-close" onClick={() => setCategoryOpen(false)}>×</button>
+            <button type="button" className="category-picker-close" onClick={() => setCategoryOpen(false)}><Icon name="close" /></button>
           </div>
           <div className="category-picker-search-bar">
-            <span className="category-search-icon">🔍</span>
+            <span className="category-search-icon"><Icon name="search" /></span>
             <input
               className="category-search-input"
               placeholder="Filtrar categorías…"
@@ -1033,7 +1034,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
               autoFocus
             />
             {massCatSearch && (
-              <button type="button" className="category-search-clear" onClick={() => setMassCatSearch('')}>×</button>
+              <button type="button" className="category-search-clear" onClick={() => setMassCatSearch('')}><Icon name="close" /></button>
             )}
           </div>
           <div className="category-picker-list">
@@ -1089,10 +1090,10 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
         <div className="category-picker-dialog" onClick={e => e.stopPropagation()}>
           <div className="category-picker-header">
             <span>Seleccionar categoría</span>
-            <button type="button" className="category-picker-close" onClick={() => setOpenCatRowId(null)}>×</button>
+            <button type="button" className="category-picker-close" onClick={() => setOpenCatRowId(null)}><Icon name="close" /></button>
           </div>
           <div className="category-picker-search-bar">
-            <span className="category-search-icon">🔍</span>
+            <span className="category-search-icon"><Icon name="search" /></span>
             <input
               className="category-search-input"
               placeholder="Filtrar categorías…"
@@ -1101,7 +1102,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
               autoFocus
             />
             {flexCatSearch && (
-              <button type="button" className="category-search-clear" onClick={() => setFlexCatSearch('')}>×</button>
+              <button type="button" className="category-search-clear" onClick={() => setFlexCatSearch('')}><Icon name="close" /></button>
             )}
           </div>
           <div className="category-picker-list">
@@ -1156,11 +1157,11 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
       <div className="btm-flex-overlay" style={{ zIndex: 1600 }} onClick={() => setOpenMerchRowId(null)}>
         <div className="btm-flex-dialog" onClick={e => e.stopPropagation()}>
           <div className="btm-flex-dialog-header">
-            <span>🏪 Seleccionar comercio</span>
-            <button type="button" className="category-picker-close" onClick={() => setOpenMerchRowId(null)}>×</button>
+            <span><Icon name="store" /> Seleccionar comercio</span>
+            <button type="button" className="category-picker-close" onClick={() => setOpenMerchRowId(null)}><Icon name="close" /></button>
           </div>
           <div className="category-picker-search-bar">
-            <span className="category-search-icon">🔍</span>
+            <span className="category-search-icon"><Icon name="search" /></span>
             <input
               className="category-search-input"
               placeholder="Buscar comercio…"
@@ -1169,7 +1170,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
               autoFocus
             />
             {flexMerchQuery && (
-              <button type="button" className="category-search-clear" onClick={() => setFlexMerchQuery('')}>×</button>
+              <button type="button" className="category-search-clear" onClick={() => setFlexMerchQuery('')}><Icon name="close" /></button>
             )}
           </div>
           <div className="btm-flex-dialog-list">
@@ -1207,7 +1208,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
                   className="btm-flex-dialog-item btm-flex-dialog-item--create"
                   onClick={() => handleCreateMerchant(flexMerchQuery.trim())}
                 >
-                  ➕ Crear "{flexMerchQuery.trim()}"
+                  <Icon name="plus" /> Crear "{flexMerchQuery.trim()}"
                 </div>
               </>
             )}
@@ -1267,11 +1268,11 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
       <div className="btm-flex-overlay" style={{ zIndex: 1600 }} onClick={() => setOpenTagRowId(null)}>
         <div className="btm-flex-dialog" onClick={e => e.stopPropagation()}>
           <div className="btm-flex-dialog-header">
-            <span>🏷️ Etiquetas</span>
-            <button type="button" className="category-picker-close" onClick={() => setOpenTagRowId(null)}>×</button>
+            <span><Icon name="tag" /> Etiquetas</span>
+            <button type="button" className="category-picker-close" onClick={() => setOpenTagRowId(null)}><Icon name="close" /></button>
           </div>
           <div className="category-picker-search-bar">
-            <span className="category-search-icon">🔍</span>
+            <span className="category-search-icon"><Icon name="search" /></span>
             <input
               className="category-search-input"
               placeholder="Buscar etiqueta…"
@@ -1280,7 +1281,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
               autoFocus
             />
             {flexTagQuery && (
-              <button type="button" className="category-search-clear" onClick={() => setFlexTagQuery('')}>×</button>
+              <button type="button" className="category-search-clear" onClick={() => setFlexTagQuery('')}><Icon name="close" /></button>
             )}
           </div>
           <div className="btm-flex-dialog-list">
@@ -1292,7 +1293,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
                   className={`btm-flex-dialog-item${isSelected ? ' selected' : ''}`}
                   onClick={() => toggleFlexRowTag(openTagRowId, t.id)}
                 >
-                  <span>🏷️</span>
+                  <span><Icon name="tag" /></span>
                   <span style={{ flex: 1 }}>{t.name}</span>
                   {isSelected && <span className="btm-flex-check">✓</span>}
                 </div>
@@ -1305,7 +1306,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
                   className="btm-flex-dialog-item btm-flex-dialog-item--create"
                   onClick={() => handleCreateTag(flexTagQuery.trim())}
                 >
-                  ➕ Crear "{flexTagQuery.trim()}"
+                  <Icon name="plus" /> Crear "{flexTagQuery.trim()}"
                 </div>
               </>
             )}
@@ -1320,7 +1321,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
                   const t = tags.find(x => x.id === tid);
                   return t ? (
                     <span key={tid} className="btm-tag-chip btm-tag-chip--removable" onClick={() => toggleFlexRowTag(openTagRowId, tid)}>
-                      {t.name} ×
+                      {t.name} <Icon name="close" />
                     </span>
                   ) : null;
                 })}

@@ -1,0 +1,86 @@
+/* Design tokens: the only place where raw colours, sizes and fonts are defined. */
+:root {
+  /* Surfaces */
+  --bg: #f4f2f3;
+  --surface: #ffffff;
+  --surface-2: #faf8f9;
+  --surface-3: #f0ecee;
+  --line: #e5e0e3;
+  --line-strong: #cdc4ca;
+
+  /* Text */
+  --ink: #261a23;
+  --ink-2: #4a3c46;
+  --muted: #6f616a;
+  --faint: #7b6d76;
+  --on-brand: #ffffff;
+
+  /* Brand: aubergine for actions and selection, saffron as the only accent */
+  --brand: #74285a;
+  --brand-strong: #571c43;
+  --brand-soft: #f6ebf2;
+  --brand-line: #dcbbcf;
+  --night: #2a1626;
+  --night-2: #3c2236;
+  --night-line: #533349;
+  --night-muted: #c3afbd;
+  --accent: #e3a32b;
+
+  /* Meaning */
+  --pos: #1b7352;
+  --pos-strong: #135a3f;
+  --pos-soft: #e4f2eb;
+  --pos-line: #b3d8c6;
+  --neg: #b5392a;
+  --neg-strong: #932b1f;
+  --neg-soft: #fbebe7;
+  --neg-line: #eec3ba;
+  --warn: #855605;
+  --warn-soft: #fbf1da;
+  --warn-line: #ebd096;
+  --info: #35618e;
+  --info-soft: #e8eff6;
+  --info-line: #bdd0e3;
+
+  /* Chart series, in fixed order (checked for colour-blind separation) */
+  --series-1: #9a3d76;
+  --series-2: #d28c1a;
+  --series-3: #2f76b5;
+  --series-4: #cf5b3b;
+  --series-5: #1f9a7a;
+  --series-6: #7d68c8;
+  --series-7: #87902a;
+  --series-8: #d876a6;
+
+  /* Shape */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --shadow-pop: 0 12px 32px rgba(42, 22, 38, 0.18);
+  --shadow-modal: 0 24px 72px rgba(42, 22, 38, 0.32);
+  --ring: 0 0 0 3px rgba(116, 40, 90, 0.16);
+  --overlay: rgba(42, 22, 38, 0.52);
+
+  /* Type */
+  --font-body: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: Bahnschrift, 'DIN Alternate', 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Cascadia Mono', Consolas, 'SFMono-Regular', monospace;
+  --fs-2xs: 11px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 26px;
+  --fs-3xl: 34px;
+
+  --control-h: 36px;
+
+  font-family: var(--font-body);
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--bg);
+  accent-color: var(--brand);
+}

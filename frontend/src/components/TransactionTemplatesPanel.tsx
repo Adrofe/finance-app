@@ -126,8 +126,8 @@ export function TransactionTemplatesPanel({ token, onUnauthorized }: Props) {
               ? Math.abs(template.amount).toLocaleString('es-ES', { style: 'currency', currency: account.currency })
               : Math.abs(template.amount).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
             <div className="templates-actions">
-              <button type="button" className="btn primary" onClick={() => setDialog({ mode: 'use', template })}>Utilizar</button>
-              <button type="button" className="btn" onClick={() => setDialog({ mode: 'edit', template })}>Editar</button>
+              <button type="button" className="btn" onClick={() => setDialog({ mode: 'use', template })}>Utilizar</button>
+              <button type="button" className="btn secondary" onClick={() => setDialog({ mode: 'edit', template })}>Editar</button>
               <button type="button" className="btn danger" onClick={() => void remove(template)} disabled={deletingId != null}>Eliminar</button>
             </div>
           </div>;

@@ -13,6 +13,8 @@ import {
 } from 'recharts';
 import { fetchInstrumentHistory, updateInstrumentHistoryPrices } from '../services/investmentCatalogService';
 import type { InstrumentHistory, InstrumentHistoryPoint } from '../types/investments';
+import { CHART_COLORS } from '../constants/chartTheme';
+import { Icon } from './Icon';
 import './instrument-history-modal.css';
 
 type RangeKey = '3M' | '1Y' | '3Y' | 'ALL';
@@ -193,7 +195,7 @@ export function InstrumentHistoryModal({ instrumentId, symbol, name, currency, t
             <h2 id="ih-title">{symbol}</h2>
             <p>{name}</p>
           </div>
-          <button className="ih-close" type="button" onClick={onClose} aria-label="Cerrar histórico" title="Cerrar">×</button>
+          <button className="ih-close" type="button" onClick={onClose} aria-label="Cerrar histórico" title="Cerrar"><Icon name="close" /></button>
         </header>
 
         <div className="ih-toolbar">
@@ -312,11 +314,11 @@ export function InstrumentHistoryModal({ instrumentId, symbol, name, currency, t
                 <div className="ih-chart">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={points} margin={{ top: 12, right: 20, left: 4, bottom: 4 }}>
-                      <CartesianGrid stroke="#e4e9ed" vertical={false} />
+                      <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
                       <XAxis dataKey="date" tickFormatter={formatDate} minTickGap={32} />
                       <YAxis width={72} tickFormatter={(value: number) => value.toLocaleString('es-ES')} />
                       <Tooltip content={<HistoryTooltip currency={currency} kind="price" />} />
-                      <Line type="monotone" dataKey="price" name="Precio" stroke="#087e75" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
+                      <Line type="monotone" dataKey="price" name="Precio" stroke={CHART_COLORS.main} strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -331,12 +333,12 @@ export function InstrumentHistoryModal({ instrumentId, symbol, name, currency, t
                   <div className="ih-chart">
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart data={points} margin={{ top: 12, right: 20, left: 4, bottom: 4 }}>
-                        <CartesianGrid stroke="#e4e9ed" vertical={false} />
+                        <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
                         <XAxis dataKey="date" tickFormatter={formatDate} minTickGap={32} />
                         <YAxis width={82} tickFormatter={(value: number) => value.toLocaleString('es-ES')} />
                         <Tooltip content={<HistoryTooltip currency={currency} kind="position" />} />
-                        <Area type="monotone" dataKey="valueEur" name="Valor de posición" stroke="#087e75" fill="#8dd4c6" fillOpacity={0.28} connectNulls={false} />
-                        <Line type="monotone" dataKey="investedEur" name="Invertido" stroke="#c86b24" strokeWidth={2} dot={false} connectNulls={false} />
+                        <Area type="monotone" dataKey="valueEur" name="Valor de posición" stroke={CHART_COLORS.main} fill={CHART_COLORS.main} fillOpacity={0.28} connectNulls={false} />
+                        <Line type="monotone" dataKey="investedEur" name="Invertido" stroke={CHART_COLORS.reference} strokeWidth={2} dot={false} connectNulls={false} />
                       </ComposedChart>
                     </ResponsiveContainer>
                   </div>

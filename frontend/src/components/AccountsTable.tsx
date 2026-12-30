@@ -5,6 +5,7 @@ import { isAccountActive } from '../types/account';
 import type { Institution } from '../types/institution';
 import type { AccountType } from '../types/accountType';
 import { getInstitutionLogo } from '../constants/visualConfig';
+import { Icon } from './Icon';
 import './accounts-table.css';
 
 function BankLogo({ name }: { name?: string }) {
@@ -52,7 +53,7 @@ const InstitutionDropdown: React.FC<InstitutionDropdownProps> = ({ institutions,
           <span style={{ width: 28, height: 28 }}>{renderIcon?.(selected?.name)}</span>
           <span>{selected ? `${selected.name} (${selected.id})` : '-- Seleccionar institución --'}</span>
         </span>
-        <span style={{ marginLeft: 8 }}>{open ? '▴' : '▾'}</span>
+        <span style={{ marginLeft: 8 }}><Icon name={open ? 'chevron-up' : 'chevron-down'} /></span>
       </button>
       {open && (
         <ul className="inst-list" role="listbox">
@@ -60,7 +61,7 @@ const InstitutionDropdown: React.FC<InstitutionDropdownProps> = ({ institutions,
             <li key={inst.id} role="option" tabIndex={0} className="inst-item" onClick={() => { onChange(inst.id); setOpen(false); }}>
               <span style={{ width: 28, height: 28, display: 'inline-block', marginRight: 8 }}>{renderIcon?.(inst.name)}</span>
               <span>{inst.name}</span>
-              <span style={{ marginLeft: 'auto', color: '#666', fontSize: 12 }}>{inst.id}</span>
+              <span style={{ marginLeft: 'auto', color: 'var(--muted)', fontSize: 12 }}>{inst.id}</span>
             </li>
           ))}
         </ul>
@@ -95,14 +96,14 @@ const AccountTypeDropdown: React.FC<AccountTypeDropdownProps> = ({ types, value,
     <div className="inst-dropdown" ref={ref}>
       <button type="button" className="inst-toggle" onClick={() => setOpen(o => !o)} aria-haspopup="listbox">
         <span>{selected ? `${selected.name} (${selected.id})` : '-- Seleccionar tipo --'}</span>
-        <span style={{ marginLeft: 8 }}>{open ? '▴' : '▾'}</span>
+        <span style={{ marginLeft: 8 }}><Icon name={open ? 'chevron-up' : 'chevron-down'} /></span>
       </button>
       {open && (
         <ul className="inst-list" role="listbox">
           {types.map(t => (
             <li key={t.id} role="option" tabIndex={0} className="inst-item" title={t.description || ''} onClick={() => { onChange(t.id); setOpen(false); }}>
               <span>{t.name}</span>
-              <span style={{ marginLeft: 'auto', color: '#666', fontSize: 12 }}>{t.id}</span>
+              <span style={{ marginLeft: 'auto', color: 'var(--muted)', fontSize: 12 }}>{t.id}</span>
             </li>
           ))}
         </ul>
@@ -251,13 +252,13 @@ export const AccountsTable: React.FC<AccountsTableProps> = ({ token, onViewTrans
           onClick={() => { setShowForm(s => !s); if (showForm) setEditingId(null); }}
           type="button"
         >
-          {showForm ? '✕ Cancelar' : '+ Nueva cuenta'}
+          {showForm ? <><Icon name="close" /> Cancelar</> : '+ Nueva cuenta'}
         </button>
       </div>
 
       {error && (
         <div className="at-toast-error" role="alert">
-          <span>⚠ {error}</span>
+          <span><Icon name="alert" /> {error}</span>
           <button onClick={() => clearError()}>Cerrar</button>
         </div>
       )}
@@ -267,7 +268,7 @@ export const AccountsTable: React.FC<AccountsTableProps> = ({ token, onViewTrans
           <div className="modal">
             <div className="modal-header">
               <h4>{editingId ? 'Editar cuenta' : 'Añadir cuenta'}</h4>
-              <button className="modal-close" onClick={() => { setShowForm(false); setEditingId(null); }} type="button">✕</button>
+              <button className="modal-close" onClick={() => { setShowForm(false); setEditingId(null); }} type="button"><Icon name="close" /></button>
             </div>
             <form onSubmit={submit} className="modal-body">
               <div className="modal-row">
@@ -312,8 +313,8 @@ export const AccountsTable: React.FC<AccountsTableProps> = ({ token, onViewTrans
               )}
               {formError && <div className="modal-error">{formError}</div>}
               <div className="modal-actions">
-                <button className="at-btn-primary" type="submit" disabled={submitting}>{submitting ? 'Guardando…' : (editingId ? 'Guardar' : 'Crear')}</button>
                 <button className="at-btn-secondary" type="button" onClick={() => { setShowForm(false); setEditingId(null); }}>Cancelar</button>
+                <button className="at-btn-primary" type="submit" disabled={submitting}>{submitting ? 'Guardando…' : (editingId ? 'Guardar' : 'Crear')}</button>
               </div>
             </form>
           </div>
@@ -420,10 +421,7 @@ export const AccountsTable: React.FC<AccountsTableProps> = ({ token, onViewTrans
                         setShowForm(true);
                       }}
                     >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
-                        <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor" />
-                        <path d="M20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z" fill="currentColor" />
-                      </svg>
+                      <Icon name="edit" />
                     </button>
                     <button
                       className="at-icon-btn at-icon-btn--danger"
@@ -432,13 +430,7 @@ export const AccountsTable: React.FC<AccountsTableProps> = ({ token, onViewTrans
                       aria-label="Eliminar cuenta"
                       onClick={() => { setConfirmDeleteId(acc.id ?? null); setConfirmDeleteName(acc.name || null); }}
                     >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
-                        <path d="M3 6h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M8 6V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M19 6l-1 14c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1L5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M10 11v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M14 11v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
+                      <Icon name="trash" />
                     </button>
                   </div>
                 </td>
@@ -459,7 +451,7 @@ export const AccountsTable: React.FC<AccountsTableProps> = ({ token, onViewTrans
         <div className="at-confirm-overlay" onClick={() => !deleting && (setConfirmDeleteId(null), setConfirmDeleteName(null))}>
           <div className="at-confirm-dialog" onClick={e => e.stopPropagation()}>
             <div className="at-confirm-header">
-              <div className="at-confirm-icon">🗑️</div>
+              <div className="at-confirm-icon"><Icon name="trash" /></div>
               <p className="at-confirm-title">Eliminar cuenta</p>
             </div>
             <p className="at-confirm-body">
@@ -494,7 +486,7 @@ export const AccountsTable: React.FC<AccountsTableProps> = ({ token, onViewTrans
                   }
                 }}
               >
-                {deleting ? 'Borrando…' : '🗑️ Borrar cuenta'}
+                {deleting ? 'Borrando…' : <><Icon name="trash" /> Borrar cuenta</>}
               </button>
             </div>
           </div>

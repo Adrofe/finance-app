@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { TaxType, TransactionTax, TransactionTaxRequest } from '../types/banking';
 import { CatalogService } from '../services/catalogService';
 import { dispatchFinanceEvent, FINANCE_EVENTS } from '../events/financeEvents';
+import { Icon } from './Icon';
 import './EditTransactionTaxModal.css';
 
 type Props = {
@@ -164,7 +165,7 @@ export function EditTransactionTaxModal({
       <div className="etm-overlay" onClick={onClose}>
         <div className="etm-modal" onClick={e => e.stopPropagation()}>
           <div className="etm-content">
-            <p style={{ textAlign: 'center', color: '#666' }}>Cargando...</p>
+            <p style={{ textAlign: 'center', color: 'var(--muted)' }}>Cargando...</p>
           </div>
         </div>
       </div>
@@ -176,7 +177,7 @@ export function EditTransactionTaxModal({
       <div className="etm-modal" onClick={e => e.stopPropagation()}>
         <div className="etm-header">
           <h3>Editar Retención Fiscal</h3>
-          <button className="etm-close" onClick={onClose}>✕</button>
+          <button className="etm-close" onClick={onClose}><Icon name="close" /></button>
         </div>
 
         <div className="etm-body">
@@ -282,7 +283,7 @@ export function EditTransactionTaxModal({
               onClick={handleDelete}
               disabled={saving}
             >
-              🗑️ Eliminar Retención
+              <Icon name="trash" /> Eliminar Retención
             </button>
           )}
           <div style={{ flex: 1 }} />
@@ -295,7 +296,7 @@ export function EditTransactionTaxModal({
             disabled={saving}
             title="Introduce al menos dos de los tres importes (bruto, retención, neto) para que se calcule el tercero automáticamente"
           >
-            {saving ? 'Guardando…' : '💾 Guardar'}
+            {saving ? 'Guardando…' : <><Icon name="save" /> Guardar</>}
           </button>
         </div>
       </div>

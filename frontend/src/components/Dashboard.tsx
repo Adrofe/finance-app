@@ -14,6 +14,8 @@ import { useTransactionCatalogs } from '../hooks/useTransactionCatalogs';
 import { fetchBudgetPlans, refreshBudgetSnapshot } from '../services/budgetService';
 import type { BudgetPlanDTO, BudgetSnapshotDTO } from '../types/budget';
 import { getPresetRange, PRESETS, PRESET_LABELS } from '../utils/dashboardPresets';
+import { CHART_COLORS, CHART_TICK, CHART_TOOLTIP_STYLE } from '../constants/chartTheme';
+import { Icon } from './Icon';
 import './Dashboard.css';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
@@ -26,7 +28,6 @@ const fmtPct = (n: number | null) => (n != null ? `${n.toFixed(1)}%` : '—');
 // ─── KPI card ─────────────────────────────────────────────────────────────────
 
 interface KpiCardProps {
-  icon: string;
   label: string;
   value: string;
   sub?: string;
@@ -35,13 +36,12 @@ interface KpiCardProps {
   active?: boolean;
 }
 
-function KpiCard({ icon, label, value, sub, variant, onClick, active = false }: KpiCardProps) {
+function KpiCard({ label, value, sub, variant, onClick, active = false }: KpiCardProps) {
   const className = `db-kpi-card db-kpi--${variant}${onClick ? ' db-kpi-clickable' : ''}${active ? ' is-active' : ''}`;
 
   if (onClick) {
     return (
       <button type="button" className={className} onClick={onClick}>
-        <span className="db-kpi-icon">{icon}</span>
         <span className="db-kpi-label">{label}</span>
         <strong className="db-kpi-value">{value}</strong>
         {sub && <span className="db-kpi-sub">{sub}</span>}
@@ -51,7 +51,6 @@ function KpiCard({ icon, label, value, sub, variant, onClick, active = false }: 
 
   return (
     <article className={className}>
-      <span className="db-kpi-icon">{icon}</span>
       <span className="db-kpi-label">{label}</span>
       <strong className="db-kpi-value">{value}</strong>
       {sub && <span className="db-kpi-sub">{sub}</span>}
@@ -107,17 +106,10 @@ function RecentRow({ tx, categoryCodeMap }: RecentRowProps) {
 function BarTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div style={{
-      background: '#fff',
-      border: '1px solid #d6e0eb',
-      borderRadius: 10,
-      padding: '10px 14px',
-      fontSize: '0.86rem',
-      boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-    }}>
+    <div style={CHART_TOOLTIP_STYLE}>
       <p style={{ margin: '0 0 6px', fontWeight: 700 }}>{label}</p>
       {payload.map((entry: { name: string; value: number; color: string }, i: number) => (
-        <p key={i} style={{ margin: '2px 0', color: entry.color }}>
+        <p key={i} style={{ margin: '2px 0', paddingLeft: 8, borderLeft: `3px solid ${entry.color}` }}>
           {entry.name}: <strong>{fmt(entry.value)}</strong>
         </p>
       ))}
@@ -474,7 +466,7 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
           disabled={loading}
           title="Actualizar"
         >
-          {loading ? '⏳' : '↻'} Actualizar
+          {loading ? <Icon name="refresh" spin /> : <Icon name="refresh" />} Actualizar
         </button>
       </div>
 
@@ -487,7 +479,6 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
           {/* ── KPI cards ──────────────────────────────────────────────── */}
           <div className="db-kpi-grid">
             <KpiCard
-              icon="💵"
               label="Ingresos"
               variant="income"
               value={fmt(summary.totalIncome)}
@@ -496,7 +487,6 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
               active={detailsFilter.mode === 'income'}
             />
             <KpiCard
-              icon="💸"
               label="Gastos"
               variant="expenses"
               value={fmt(Math.abs(summary.totalExpenses))}
@@ -504,7 +494,6 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
               active={detailsFilter.mode === 'expenses'}
             />
             <KpiCard
-              icon="🏦"
               label="Inversiones"
               variant="investments"
               value={fmt(summary.totalInvestments)}
@@ -513,14 +502,12 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
               active={detailsFilter.mode === 'investments'}
             />
             <KpiCard
-              icon="📊"
               label="Neto"
               variant="net"
               value={fmt(summary.net)}
-              sub={summary.net >= 0 ? 'Balance positivo ✓' : 'Balance negativo ✗'}
+              sub={summary.net >= 0 ? 'Balance positivo' : 'Balance negativo'}
             />
             <KpiCard
-              icon="📈"
               label="Tasa de ahorro"
               variant="savings"
               value={fmtPct(summary.savingsRate)}
@@ -539,16 +526,16 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
               ) : (
                 <ResponsiveContainer width="100%" height={280}>
                   <BarChart data={barData} margin={{ top: 4, right: 12, left: 0, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5edf6" vertical={false} />
+                    <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
                     <XAxis
                       dataKey="period"
-                      tick={{ fontSize: 11, fill: '#60758a' }}
+                      tick={CHART_TICK}
                       axisLine={false}
                       tickLine={false}
                     />
                     <YAxis
                       tickFormatter={v => `${(v / 1000).toFixed(0)}k`}
-                      tick={{ fontSize: 11, fill: '#60758a' }}
+                      tick={CHART_TICK}
                       axisLine={false}
                       tickLine={false}
                     />
@@ -556,8 +543,8 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
                     <Legend
                       wrapperStyle={{ fontSize: '0.85rem', paddingTop: 8 }}
                     />
-                    <Bar dataKey="Ingresos" fill="#22c55e" radius={[4, 4, 0, 0]} maxBarSize={48} />
-                    <Bar dataKey="Gastos"   fill="#ef4444" radius={[4, 4, 0, 0]} maxBarSize={48} />
+                    <Bar dataKey="Ingresos" fill={CHART_COLORS.income} radius={[4, 4, 0, 0]} maxBarSize={48} />
+                    <Bar dataKey="Gastos"   fill={CHART_COLORS.expense} radius={[4, 4, 0, 0]} maxBarSize={48} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -631,11 +618,7 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
                       </Pie>
                       <Tooltip
                         formatter={(val: unknown) => [fmt(val as number)]}
-                        contentStyle={{
-                          border: '1px solid #d6e0eb',
-                          borderRadius: 10,
-                          fontSize: '0.84rem',
-                        }}
+                        contentStyle={CHART_TOOLTIP_STYLE}
                       />
                     </PieChart>
                   </ResponsiveContainer>

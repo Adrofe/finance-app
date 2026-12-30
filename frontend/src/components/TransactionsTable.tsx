@@ -15,6 +15,7 @@ import {
   EMPTY_FILTERS,
   countActiveFilters,
 } from './TransactionsFiltersPanel';
+import { Icon } from './Icon';
 import './TransactionsTable.css';
 
 type TransactionsTableProps = {
@@ -28,10 +29,10 @@ type TransactionsTableProps = {
 };
 
 const STATUS_STYLES: Record<string, { background: string; color: string }> = {
-  BOOKED:    { background: '#dcfce7', color: '#166534' },
-  PENDING:   { background: '#fef9c3', color: '#854d0e' },
-  CANCELLED: { background: '#f3f4f6', color: '#6b7280' },
-  REJECTED:  { background: '#fee2e2', color: '#991b1b' },
+  BOOKED:    { background: 'var(--pos-soft)', color: 'var(--pos-strong)' },
+  PENDING:   { background: 'var(--warn-soft)', color: 'var(--warn)' },
+  CANCELLED: { background: 'var(--surface-3)', color: 'var(--muted)' },
+  REJECTED:  { background: 'var(--neg-soft)', color: 'var(--neg-strong)' },
 };
 
 /** Pending confirmation modal state */
@@ -358,7 +359,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
         <div className="tt-confirm-overlay" onClick={() => !deleting && setConfirm(null)}>
           <div className="tt-confirm-dialog" onClick={e => e.stopPropagation()}>
             <div className="tt-confirm-header">
-              <div className="tt-confirm-icon">🗑️</div>
+              <div className="tt-confirm-icon"><Icon name="trash" /></div>
               <p className="tt-confirm-title">
                 {confirm.mode === 'single'
                   ? 'Eliminar transacción'
@@ -380,7 +381,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                 Cancelar
               </button>
               <button className="tt-confirm-delete" onClick={handleConfirmDelete} disabled={deleting}>
-                {deleting ? 'Eliminando…' : '🗑️ Eliminar'}
+                {deleting ? 'Eliminando…' : <><Icon name="trash" /> Eliminar</>}
               </button>
             </div>
           </div>
@@ -432,14 +433,14 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
               className="btn-delete-selected"
               onClick={() => setConfirm({ mode: 'bulk', ids: Array.from(selected) })}
             >
-              🗑️ Eliminar {selected.size} seleccionadas
+              <Icon name="trash" /> Eliminar {selected.size} seleccionadas
             </button>
           )}
           <button
             className={`btn-select-mode ${selectMode ? 'active' : ''}`}
             onClick={() => selectMode ? exitSelectMode() : setSelectMode(true)}
           >
-            {selectMode ? '✕ Cancelar selección' : '☑ Seleccionar'}
+            {selectMode ? <><Icon name="close" /> Cancelar selección</> : <><Icon name="check" /> Seleccionar</>}
           </button>
           {selectMode && <label className="tt-mobile-select-all">
             <input type="checkbox" className="tt-checkbox" checked={allSelected} onChange={toggleSelectAll} />
@@ -451,19 +452,19 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
             aria-controls="transaction-filters"
             onClick={() => setShowFilters(v => !v)}
           >
-            {showFilters ? '▲' : '▼'} Filtros
+            <Icon name={showFilters ? 'chevron-up' : 'chevron-down'} /> Filtros
             {activeFilters > 0 && <span className="btn-filter-badge">{activeFilters}</span>}
           </button>
           {activeFilters > 0 && (
             <button className="btn-filter-clear" onClick={() => setFilters(EMPTY_FILTERS)}>
-              ✕ Limpiar filtros
+              <Icon name="close" /> Limpiar filtros
             </button>
           )}
           <button className="btn primary tt-create-btn" onClick={() => setShowCreateModal(true)}>
             + Nueva Transacción
           </button>
           <button className="btn primary" onClick={() => setShowBatchModal(true)} title="Entrada en lote">
-            📋 Lote
+            <Icon name="clipboard" /> Lote
           </button>
         </div>
       </div>
@@ -484,9 +485,9 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
       {/* ── Highlight banner ── */}
       {highlightTransactionId != null && (
         <div className="tt-highlight-banner">
-          <span>🔗 Mostrando transacción vinculada a operación de inversión</span>
+          <span><Icon name="link" /> Mostrando transacción vinculada a operación de inversión</span>
           <button className="tt-highlight-clear" type="button" onClick={onClearHighlight}>
-            Quitar filtro ×
+            Quitar filtro <Icon name="close" />
           </button>
         </div>
       )}
@@ -643,9 +644,8 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                       <span
                         className="tt-category-badge"
                         style={{
-                          background:  `${catVisual.color}22`,
-                          color:        catVisual.color,
-                          borderColor: `${catVisual.color}55`,
+                          background: `${catVisual.color}1c`,
+                          color: 'var(--ink)',
                         }}
                       >
                         <span className="tt-cat-emoji">{catVisual.emoji}</span>
@@ -709,7 +709,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                         <span className={typeClass}>{typeName}</span>
                       ) : <span className="tt-empty-cell">—</span>}
                       {tx.linkedTransactionId != null && (
-                        <span className="tt-linked-badge" title="Transferencia enlazada">⛓️</span>
+                        <span className="tt-linked-badge" title="Transferencia enlazada"><Icon name="link" /></span>
                       )}
                     </div>
                   </td>
@@ -737,7 +737,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                           aria-label="Editar transacción"
                           onClick={() => setEditingId(txId)}
                         >
-                          ✏️
+                          <Icon name="edit" />
                         </button>
                       )}
                       {txId != null && (
@@ -747,7 +747,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                           aria-label="Editar retención"
                           onClick={() => setEditingTaxId(txId)}
                         >
-                          💰
+                          <Icon name="percent" />
                         </button>
                       )}
                       {txId != null && (
@@ -757,7 +757,7 @@ export function TransactionsTable({ items, accessToken, onRefresh, initialAccoun
                           aria-label="Eliminar transacción"
                           onClick={() => setConfirm({ mode: 'single', tx })}
                         >
-                          🗑️
+                          <Icon name="trash" />
                         </button>
                       )}
                     </div>

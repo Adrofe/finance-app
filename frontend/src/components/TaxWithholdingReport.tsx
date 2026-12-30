@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { CatalogService } from '../services/catalogService';
 import type { TransactionTax } from '../types/banking';
 import { EditTransactionTaxModal } from './EditTransactionTaxModal';
+import { Icon } from './Icon';
 import './TaxWithholdingReport.css';
 
 type Props = {
@@ -158,7 +159,7 @@ export function TaxWithholdingReport({ token, onUnauthorized }: Props) {
 
       {records.length === 0 ? (
         <div className="twr-empty">
-          <span className="twr-empty-icon">🧾</span>
+          <span className="twr-empty-icon"><Icon name="receipt" /></span>
           <p>No hay registros de retenciones aún.</p>
           <small>Crea una transacción y activa "Tiene retención fiscal" para registrarla aquí.</small>
         </div>
@@ -245,12 +246,12 @@ export function TaxWithholdingReport({ token, onUnauthorized }: Props) {
                             title="Editar retención"
                             onClick={() => setEditingTaxId(r.transactionId)}
                           >
-                            ✏️
+                            <Icon name="edit" />
                           </button>
                         </td>
                       </tr>
                     );
-                  })};
+                  })}
                 </tbody>
               </table>
             </div>

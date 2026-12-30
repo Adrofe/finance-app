@@ -7,6 +7,7 @@ import {
   refreshExchangeRatesForDay,
   upsertExchangeRate,
 } from '../services/exchangeRatesService';
+import { Icon } from './Icon';
 import './exchange-rates.css';
 
 type Props = {
@@ -160,21 +161,18 @@ export function ExchangeRatesPanel({ token, onUnauthorized }: Props) {
       {/* ── KPI row ─────────────────────────────────────────────────────── */}
       <div className="fx-kpi-grid">
         <article className="fx-kpi fx-kpi--rate">
-          <span className="fx-kpi-icon">💱</span>
           <span className="fx-kpi-label">Último tipo de cambio</span>
           <strong className="fx-kpi-value">{latest ? fmtRate(latest.rate) : '—'}</strong>
           <span className="fx-kpi-sub">{fromCurrency} → {toCurrency}</span>
         </article>
 
         <article className="fx-kpi fx-kpi--date">
-          <span className="fx-kpi-icon">📅</span>
           <span className="fx-kpi-label">Fecha del último registro</span>
           <strong className="fx-kpi-value">{latest ? fmtDateDdMmYyyy(latest.asOf) : '—'}</strong>
           <span className="fx-kpi-sub">{latest?.source ?? 'Sin datos'}</span>
         </article>
 
         <article className="fx-kpi fx-kpi--count">
-          <span className="fx-kpi-icon">📊</span>
           <span className="fx-kpi-label">Registros cargados</span>
           <strong className="fx-kpi-value">{rows.length}</strong>
           <span className="fx-kpi-sub">{fromDate ? `Desde ${fmtDateDdMmYyyy(fromDate)}` : ''}</span>
@@ -184,7 +182,7 @@ export function ExchangeRatesPanel({ token, onUnauthorized }: Props) {
       {/* ── Control cards ───────────────────────────────────────────────── */}
       <div className="fx-controls">
         <section className="fx-card">
-          <h4 className="fx-card-title">🔍 Filtro histórico</h4>
+          <h4 className="fx-card-title"><Icon name="search" /> Filtro histórico</h4>
           <div className="fx-form-grid">
             <label className="fx-label">
               <span>Divisa origen</span>
@@ -215,7 +213,7 @@ export function ExchangeRatesPanel({ token, onUnauthorized }: Props) {
           </div>
           <div className="fx-actions">
             <button type="button" className="fx-btn fx-btn--primary" onClick={loadRates} disabled={loading}>
-              {loading ? '⏳ Cargando…' : '↻ Recargar histórico'}
+              {loading ? <><Icon name="refresh" spin /> Cargando…</> : <><Icon name="refresh" /> Recargar histórico</>}
             </button>
             <button type="button" className="fx-btn fx-btn--secondary" disabled={fromCurrency === 'EUR' && toCurrency === 'USD' && fromDate === defaultRange.from && toDate === defaultRange.to} onClick={() => {
               setFromCurrency('EUR');
@@ -229,7 +227,7 @@ export function ExchangeRatesPanel({ token, onUnauthorized }: Props) {
         </section>
 
         <section className="fx-card">
-          <h4 className="fx-card-title">✏️ Alta manual / BCE por día</h4>
+          <h4 className="fx-card-title"><Icon name="edit" /> Alta manual / BCE por día</h4>
           <form className="fx-form-grid" onSubmit={submitManual}>
             <label className="fx-label">
               <span>Fecha</span>
@@ -245,10 +243,10 @@ export function ExchangeRatesPanel({ token, onUnauthorized }: Props) {
             </label>
             <div className="fx-actions">
               <button type="submit" className="fx-btn fx-btn--primary" disabled={saving}>
-                {saving ? '⏳ Guardando…' : '💾 Guardar manual'}
+                {saving ? <><Icon name="refresh" spin /> Guardando…</> : <><Icon name="save" /> Guardar manual</>}
               </button>
               <button type="button" className="fx-btn fx-btn--secondary" disabled={saving} onClick={refreshFromEcb}>
-                🏦 Importar BCE
+                <Icon name="bank" /> Importar BCE
               </button>
             </div>
           </form>
@@ -302,7 +300,7 @@ export function ExchangeRatesPanel({ token, onUnauthorized }: Props) {
                         disabled={deletingId === row.id}
                         onClick={() => handleDelete(row)}
                       >
-                        {deletingId === row.id ? '⏳' : '🗑'}
+                        {deletingId === row.id ? <Icon name="refresh" spin /> : <Icon name="trash" />}
                       </button>
                     )}
                   </td>
