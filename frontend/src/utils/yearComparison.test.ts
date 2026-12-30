@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Transaction } from '../types/banking';
-import { buildYearComparison, selectionTotals, sortNodes } from './yearComparison';
+import { buildYearComparison, selectionTotals, displayNodes } from './yearComparison';
 
 const categories = [
   { id: 1, name: 'Comida', code: 'FOOD' },
@@ -39,7 +39,7 @@ describe('yearly comparison', () => {
   });
 
   it('rolls subcategories up to their parent and keeps direct and uncategorised movements visible', () => {
-    const nodes = sortNodes(buildYearComparison(transactions, categories, typeMap).nodes.expense, [2024, 2025]);
+    const nodes = displayNodes(buildYearComparison(transactions, categories, typeMap).nodes.expense, [2024, 2025]);
 
     expect(nodes.map(node => node.name)).toEqual(['Comida', 'Impuestos', 'Sin categoría']);
     expect(nodes[0].totals).toEqual({ 2024: 150.3, 2025: 150 });

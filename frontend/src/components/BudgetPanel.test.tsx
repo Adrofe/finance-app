@@ -51,7 +51,7 @@ beforeEach(() => {
   vi.mocked(fetchDashboardSummary).mockResolvedValue({ totalIncome: 0, totalExpenses: 0, totalInvestments: 0, net: 0, savingsRate: null, transactionCount: 0 });
   vi.mocked(fetchSpendingByCategory).mockResolvedValue([]);
   vi.mocked(fetchTimeSeries).mockResolvedValue([]);
-  vi.mocked(useTransactionCatalogs).mockReturnValue({ categoryCodeMap: {}, typeMap: {}, categories: [] } as unknown as ReturnType<typeof useTransactionCatalogs>);
+  vi.mocked(useTransactionCatalogs).mockReturnValue({ categoryCodeMap: {}, typeMap: {}, categories: [], tags: [] } as unknown as ReturnType<typeof useTransactionCatalogs>);
 });
 
 afterEach(() => { cleanup(); vi.resetAllMocks(); });

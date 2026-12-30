@@ -8,13 +8,13 @@ import { YearComparison } from './YearComparison';
 
 vi.mock('recharts', () => {
   const Container = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
-  return { BarChart: Container, Bar: Container, XAxis: Container, YAxis: Container, CartesianGrid: Container, Tooltip: Container, ResponsiveContainer: Container, Legend: Container };
+  return { BarChart: Container, Bar: Container, XAxis: Container, YAxis: Container, CartesianGrid: Container, Tooltip: Container, ResponsiveContainer: Container, Legend: Container, LabelList: Container };
 });
 
 const transactions: Transaction[] = [
   { id: 1, bookingDate: '2023-05-01', amount: -100, categoryId: 11, typeId: 1, currency: 'EUR' },
-  { id: 2, bookingDate: '2024-05-01', amount: -150, categoryId: 11, typeId: 1, currency: 'EUR' },
-  { id: 3, bookingDate: '2024-05-02', amount: -40, categoryId: 12, typeId: 1, currency: 'EUR' },
+  { id: 2, bookingDate: '2024-05-01', amount: -150, categoryId: 11, tagIds: [1, 2], typeId: 1, currency: 'EUR' },
+  { id: 3, bookingDate: '2024-05-02', amount: -40, categoryId: 12, tagIds: [1], typeId: 1, currency: 'EUR' },
   { id: 4, bookingDate: '2024-05-03', amount: -70, categoryId: 20, typeId: 1, currency: 'EUR' },
   { id: 5, bookingDate: '2024-05-04', amount: 900, categoryId: 31, typeId: 2, currency: 'EUR' },
 ];
@@ -22,7 +22,7 @@ const transactions: Transaction[] = [
 beforeEach(() => {
   vi.spyOn(CatalogService, 'fetchStatuses').mockResolvedValue([]);
   vi.spyOn(CatalogService, 'fetchAccounts').mockResolvedValue([]);
-  vi.spyOn(CatalogService, 'fetchTags').mockResolvedValue([]);
+  vi.spyOn(CatalogService, 'fetchTags').mockResolvedValue([{ id: 1, name: 'casa' }, { id: 2, name: 'viaje' }]);
   vi.spyOn(CatalogService, 'fetchMerchants').mockResolvedValue([]);
   vi.spyOn(CatalogService, 'fetchTypes').mockResolvedValue([{ id: 1, name: 'EXPENSE', description: '' }, { id: 2, name: 'INCOME', description: '' }]);
   vi.spyOn(CatalogService, 'fetchCategories').mockResolvedValue([
@@ -86,6 +86,20 @@ describe('YearComparison', () => {
     await setup();
     fireEvent.click(screen.getByRole('button', { name: '2023' }));
     expect(rows()[0].slice(1)).toEqual(['190,00 €']);
+  });
+
+  it('shows the weight of each highlighted tag in the selected categories', async () => {
+    await setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Resaltar etiquetas' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: '#casa' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: '#viaje' }));
+
+    const tagRows = () => within(screen.getByRole('table', { name: 'Peso de cada etiqueta en lo seleccionado' })).getAllByRole('row').slice(1)
+      .map(row => row.textContent!.replace(/\s/g, ' '));
+    expect(tagRows()).toEqual(['#casa—190,00 €73,1 %', '#viaje—150,00 €57,7 %']);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Hogar' }));
+    expect(tagRows()).toEqual(['#casa—190,00 €100 %', '#viaje—150,00 €78,9 %']);
   });
 
   it('finds subcategories from the search box', async () => {

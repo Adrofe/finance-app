@@ -93,24 +93,22 @@ export function buildYearComparison(
     add(child.totals, year, amount);
   }
 
-  const finish = (map: Map<string, CategoryNode>) => [...map.values()].map(node => ({
-    ...node,
-    children: node.children.length === 1 && node.children[0].key.endsWith(':own') ? [] : node.children,
-  }));
-
   return {
     years: [...years].sort((a, b) => a - b),
     totals,
-    nodes: { expense: finish(parents.expense), income: finish(parents.income), investment: finish(parents.investment) },
+    nodes: { expense: [...parents.expense.values()], income: [...parents.income.values()], investment: [...parents.investment.values()] },
   };
 }
 
 export const sumYears = (totals: YearTotals, years: number[]) => years.reduce((sum, year) => sum + (totals[year] ?? 0), 0);
 
-/** Orders parents and their subcategories by the amount moved in the given years, largest first. */
-export function sortNodes(nodes: CategoryNode[], years: number[]): CategoryNode[] {
+/**
+ * Prepares the categories for display: largest amount in the given years first, and no
+ * "without subcategory" line when it would be the only one under its parent.
+ */
+export function displayNodes(nodes: CategoryNode[], years: number[]): CategoryNode[] {
   return nodes
-    .map(node => ({ ...node, children: sortNodes(node.children, years) }))
+    .map(node => ({ ...node, children: node.children.length === 1 && node.children[0].key.endsWith(':own') ? [] : displayNodes(node.children, years) }))
     .sort((a, b) => sumYears(b.totals, years) - sumYears(a.totals, years) || a.name.localeCompare(b.name));
 }
 

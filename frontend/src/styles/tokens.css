@@ -52,6 +52,11 @@
   --series-7: #87902a;
   --series-8: #d876a6;
 
+  /* Income and expense bars when only part of them is highlighted */
+  --income-dim: #c3e2d9;
+  --expense-dim: #f1d2ca;
+  --series-dim: #ddd6da;
+
   /* Shape */
   --radius-xs: 4px;
   --radius-sm: 6px;

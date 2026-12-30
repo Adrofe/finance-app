@@ -15,7 +15,11 @@ import { fetchBudgetPlans, refreshBudgetSnapshot } from '../services/budgetServi
 import type { BudgetPlanDTO, BudgetSnapshotDTO } from '../types/budget';
 import { getPresetRange, PRESETS, PRESET_LABELS } from '../utils/dashboardPresets';
 import { CHART_COLORS, CHART_TICK, CHART_TOOLTIP_STYLE } from '../constants/chartTheme';
+import { assignTagColors, groupByTags, MAX_TAGS, monthlyFlow, remainder, share } from '../utils/tagHighlight';
+import type { TagColor } from '../utils/tagHighlight';
 import { Icon } from './Icon';
+import { TagPicker } from './TagPicker';
+import { TagStripes, TagStripesKey, tagFill } from './TagStripes';
 import './Dashboard.css';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
@@ -117,6 +121,34 @@ function BarTooltip({ active, payload, label }: any) {
   );
 }
 
+type TagFlow = { name: string; color: string; income: number; expense: number };
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function TagBarTooltip({ active, payload, label }: any) {
+  const row = payload?.[0]?.payload as { Ingresos: number; Gastos: number; tags: TagFlow[] } | undefined;
+  if (!active || !row) return null;
+  const flows = [
+    { title: 'Ingresos', field: 'income' as const, total: row.Ingresos },
+    { title: 'Gastos', field: 'expense' as const, total: row.Gastos },
+  ];
+  return (
+    <div style={CHART_TOOLTIP_STYLE}>
+      <p className="tag-tooltip-title">{label}</p>
+      {flows.map(({ title, field, total }) => (
+        <div key={title} className="tag-tooltip-group">
+          <p className="tag-tooltip-row"><span>{title}</span><strong>{fmt(total)}</strong></p>
+          {row.tags.filter(tag => tag[field] > 0).map(tag => (
+            <p key={tag.name} className="tag-tooltip-row">
+              <span><span className="tag-swatch" style={{ background: tag.color }} /> {tag.name}</span>
+              <span>{fmt(tag[field])} · {share(tag[field], total)}</span>
+            </p>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ─── Main Dashboard component ─────────────────────────────────────────────────
 
 type DashboardProps = {
@@ -155,6 +187,7 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
   const [customEnd, setCustomEnd]     = useState('');
   const [detailsFilter, setDetailsFilter] = useState<DetailsFilter>({ mode: 'all' });
   const [categoryView, setCategoryView] = useState<CategoryViewMode>('parent');
+  const [highlighted, setHighlighted] = useState<TagColor[]>([]);
   const [sortField, setSortField] = useState<'date' | 'amount'>('date');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
@@ -174,7 +207,7 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
   const [budgetError, setBudgetError] = useState<string | null>(null);
   const budgetRequest = useRef(0);
 
-  const { categoryCodeMap, typeMap, categories: catalogCategories } = useTransactionCatalogs(token);
+  const { categoryCodeMap, typeMap, categories: catalogCategories, tags } = useTransactionCatalogs(token);
 
   const loadPrimaryBudget = useCallback(async () => {
     const request = ++budgetRequest.current;
@@ -282,16 +315,10 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
 
   const isInSelectedRange = useCallback((input?: string): boolean => {
     if (!input) return false;
-    const ts = toTimestamp(input);
-    if (ts <= 0) return false;
-
-    const startTs = start ? toTimestamp(start) : 0;
-    const endTs = end ? toTimestamp(end) : 0;
-
-    if (startTs && ts < startTs) return false;
-    if (endTs && ts > endTs + 86400000 - 1) return false;
-    return true;
-  }, [end, start, toTimestamp]);
+    // Compare calendar days as text: parsing them as dates shifts the limits by the time zone
+    const day = input.slice(0, 10);
+    return (!start || day >= start) && (!end || day <= end);
+  }, [end, start]);
 
   const periodTransactions = useMemo(() => {
     return transactions.filter((tx) => {
@@ -354,6 +381,44 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
     Ingresos: p.income,
     Gastos: Math.abs(p.expenses),
   }));
+
+  const tagChart = useMemo(() => {
+    if (highlighted.length === 0) return null;
+    const groups = groupByTags(transactions.filter(tx => isInSelectedRange(tx.bookingDate)), highlighted.map(tag => tag.id));
+    const flow = (items: Transaction[]) => monthlyFlow(items, typeMap, categoryCodeMap);
+    const byTag = highlighted.map(({ id, color }) => ({
+      id, color, name: `#${tags.find(tag => tag.id === id)?.name ?? id}`, months: flow(groups.byTag.get(id)!),
+    }));
+    const segments = groups.segments
+      .map(({ key, tagIds, items }) => ({ key, tagIds, months: flow(items) }))
+      .filter(({ tagIds, months }) => tagIds.length === 1 || Object.keys(months).length > 0);
+
+    const rows = timeSeries.map(({ period, income, expenses }) => {
+      const row: Record<string, unknown> = {
+        period,
+        Ingresos: income,
+        Gastos: Math.abs(expenses),
+        income_rest: remainder(income, segments.map(segment => segment.months[period]?.income ?? 0)),
+        expense_rest: remainder(Math.abs(expenses), segments.map(segment => segment.months[period]?.expense ?? 0)),
+        tags: byTag.map(({ name, color, months }): TagFlow => ({ name, color, income: months[period]?.income ?? 0, expense: months[period]?.expense ?? 0 })),
+      };
+      segments.forEach(({ key, months }) => {
+        row[`income_${key}`] = months[period]?.income ?? 0;
+        row[`expense_${key}`] = months[period]?.expense ?? 0;
+      });
+      return row;
+    });
+
+    const sum = (months: ReturnType<typeof flow>, field: 'income' | 'expense') => timeSeries.reduce((total, point) => total + (months[point.period]?.[field] ?? 0), 0);
+    return {
+      rows,
+      segments,
+      striped: segments.find(segment => segment.tagIds.length > 1),
+      totals: byTag.map(({ id, name, color, months }) => ({ id, name, color, income: sum(months, 'income'), expense: sum(months, 'expense') })),
+      income: timeSeries.reduce((total, point) => total + point.income, 0),
+      expense: timeSeries.reduce((total, point) => total + Math.abs(point.expenses), 0),
+    };
+  }, [categoryCodeMap, highlighted, isInSelectedRange, tags, timeSeries, transactions, typeMap]);
 
   const childPieData = useMemo<PieSlice[]>(() => {
     const childRows = categories.filter(c => (c.categoryCode || '').includes('.'));
@@ -520,12 +585,23 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
 
             {/* Bar chart: income vs expenses time series */}
             <article className="db-chart-card">
-              <h3 className="db-chart-title">Ingresos vs Gastos por periodo</h3>
+              <div className="db-chart-head">
+                <h3 className="db-chart-title">Ingresos vs Gastos por periodo</h3>
+                <TagPicker
+                  tags={tags}
+                  selectedIds={highlighted.map(tag => tag.id)}
+                  onChange={ids => setHighlighted(current => assignTagColors(current, ids))}
+                  label="Resaltar etiquetas"
+                  placeholder="Resaltar etiquetas"
+                  colors={new Map(highlighted.map(tag => [tag.id, tag.color]))}
+                  max={MAX_TAGS}
+                />
+              </div>
               {barData.length === 0 ? (
                 <p className="db-empty">Sin datos para el periodo seleccionado.</p>
               ) : (
                 <ResponsiveContainer width="100%" height={280}>
-                  <BarChart data={barData} margin={{ top: 4, right: 12, left: 0, bottom: 4 }}>
+                  <BarChart key={tagChart?.segments.map(segment => segment.key).join() ?? ''} data={tagChart?.rows ?? barData} margin={{ top: 4, right: 12, left: 0, bottom: 4 }}>
                     <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
                     <XAxis
                       dataKey="period"
@@ -539,14 +615,42 @@ export function Dashboard({ token, transactions, onUnauthorized, onOpenBudget }:
                       axisLine={false}
                       tickLine={false}
                     />
-                    <Tooltip content={<BarTooltip />} />
-                    <Legend
-                      wrapperStyle={{ fontSize: '0.85rem', paddingTop: 8 }}
-                    />
-                    <Bar dataKey="Ingresos" fill={CHART_COLORS.income} radius={[4, 4, 0, 0]} maxBarSize={48} />
-                    <Bar dataKey="Gastos"   fill={CHART_COLORS.expense} radius={[4, 4, 0, 0]} maxBarSize={48} />
+                    <Tooltip cursor={{ fill: 'var(--surface-2)' }} content={tagChart ? <TagBarTooltip /> : <BarTooltip />} />
+                    {!tagChart && <Legend wrapperStyle={{ fontSize: '0.85rem', paddingTop: 8 }} />}
+                    {!tagChart && <Bar dataKey="Ingresos" fill={CHART_COLORS.income} radius={[4, 4, 0, 0]} maxBarSize={48} />}
+                    {!tagChart && <Bar dataKey="Gastos"   fill={CHART_COLORS.expense} radius={[4, 4, 0, 0]} maxBarSize={48} />}
+                    {tagChart && <TagStripes segments={tagChart.segments} highlighted={highlighted} />}
+                    {tagChart && (['income', 'expense'] as const).flatMap(flow => [
+                      ...tagChart.segments.map(({ key, tagIds }) => (
+                        <Bar key={`${flow}_${key}`} dataKey={`${flow}_${key}`} stackId={flow} fill={tagFill(tagIds, highlighted)} maxBarSize={48} />
+                      )),
+                      <Bar key={`${flow}_rest`} dataKey={`${flow}_rest`} stackId={flow} fill={`var(--${flow}-dim)`} radius={[4, 4, 0, 0]} maxBarSize={48} />,
+                    ])}
                   </BarChart>
                 </ResponsiveContainer>
+              )}
+              {tagChart && barData.length > 0 && (
+                <>
+                  <ul className="db-tag-list" aria-label="Peso de cada etiqueta">
+                    {tagChart.totals.map(tag => (
+                      <li key={tag.id}>
+                        <span className="tag-swatch" style={{ background: tag.color }} />
+                        <strong>{tag.name}</strong>
+                        <span>
+                          {tag.expense === 0 && tag.income === 0 && 'Sin movimientos en el periodo'}
+                          {tag.expense > 0 && `${fmt(tag.expense)}, ${share(tag.expense, tagChart.expense)} de los gastos`}
+                          {tag.expense > 0 && tag.income > 0 && ' · '}
+                          {tag.income > 0 && `${fmt(tag.income)}, ${share(tag.income, tagChart.income)} de los ingresos`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="db-tag-key">
+                    {tagChart.striped && <TagStripesKey tagIds={tagChart.striped.tagIds} highlighted={highlighted} />}
+                    <span><span className="tag-swatch" style={{ background: 'var(--income-dim)' }} /> Resto de ingresos</span>
+                    <span><span className="tag-swatch" style={{ background: 'var(--expense-dim)' }} /> Resto de gastos</span>
+                  </div>
+                </>
               )}
             </article>
 

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { TransactionCategory, Account, TransactionStatus, TransactionType, Tag } from '../services/catalogService';
 import { getCategoryVisual, getInstitutionLogo } from '../constants/visualConfig';
 import type { DashboardPreset } from '../types/dashboard';
 import { getPresetRange, PRESETS, PRESET_LABELS } from '../utils/dashboardPresets';
 import { Icon } from './Icon';
+import { TagPicker } from './TagPicker';
 import './Dashboard.css';
 import './TransactionsFiltersPanel.css';
 
@@ -194,27 +195,6 @@ function DateFilter({ filters, onChange }: { filters: TransactionFilters; onChan
 }
 
 export function TransactionsFiltersPanel({ filters, onChange, categories, accounts, statuses, types, tags }: Props) {
-  const [tagsOpen, setTagsOpen] = useState(false);
-  const [tagSearch, setTagSearch] = useState('');
-  const tagsPickerRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!tagsOpen) return;
-    const closeOutside = (event: PointerEvent) => {
-      if (!tagsPickerRef.current?.contains(event.target as Node)) setTagsOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setTagsOpen(false);
-        tagsPickerRef.current?.querySelector<HTMLButtonElement>('.ttf-tags-trigger')?.focus();
-      }
-    };
-    document.addEventListener('pointerdown', closeOutside);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOutside);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [tagsOpen]);
   const [expandedParents, setExpandedParents] = useState<Set<number>>(() => new Set([
     ...filters.parentCategoryIds,
     ...categories.filter(category => category.parentId != null && filters.categoryIds.includes(category.id)).map(category => category.parentId!),
@@ -492,27 +472,7 @@ export function TransactionsFiltersPanel({ filters, onChange, categories, accoun
         <div className="ttf-row">
           <div className="ttf-group ttf-group--tags">
             <span className="ttf-label">Etiquetas</span>
-            <div className="ttf-tags-picker" ref={tagsPickerRef}>
-              <button type="button" className={`ttf-tags-trigger${filters.tagIds.length ? ' active' : ''}`} aria-label="Etiquetas" aria-expanded={tagsOpen} aria-controls="transaction-tag-options"
-                onClick={() => { setTagsOpen(open => !open); setTagSearch(''); }}>
-                <span>{filters.tagIds.length ? tags.filter(tag => filters.tagIds.includes(tag.id)).map(tag => `#${tag.name}`).join(', ') : 'Todas las etiquetas'}</span>
-                {filters.tagIds.length > 0 && <span className="ttf-tags-count">{filters.tagIds.length}</span>}
-                <span aria-hidden="true"><Icon name={tagsOpen ? 'chevron-up' : 'chevron-down'} /></span>
-              </button>
-              {tagsOpen && <div id="transaction-tag-options" className="ttf-tags-dropdown" role="group" aria-label="Seleccionar etiquetas">
-                <input type="search" className="ttf-input ttf-tags-search" placeholder="Buscar etiquetas" aria-label="Buscar etiquetas" value={tagSearch} onChange={event => setTagSearch(event.target.value)} />
-                <div className="ttf-tags-options">
-                  {tags.filter(tag => tag.name.toLocaleLowerCase().includes(tagSearch.trim().toLocaleLowerCase())).map(tag => (
-                    <label key={tag.id} className={`ttf-tag-option${filters.tagIds.includes(tag.id) ? ' selected' : ''}`}>
-                      <input type="checkbox" className="ttf-checkbox" checked={filters.tagIds.includes(tag.id)} onChange={() => onChange({ ...filters, tagIds: toggle(filters.tagIds, tag.id) })} />
-                      <span>#{tag.name}</span>
-                    </label>
-                  ))}
-                  {!tags.some(tag => tag.name.toLocaleLowerCase().includes(tagSearch.trim().toLocaleLowerCase())) && <span className="ttf-tags-empty">Sin resultados</span>}
-                </div>
-                {filters.tagIds.length > 0 && <button type="button" className="ttf-tags-clear" onClick={() => onChange({ ...filters, tagIds: [] })}>Limpiar selección</button>}
-              </div>}
-            </div>
+            <TagPicker tags={tags} selectedIds={filters.tagIds} onChange={tagIds => onChange({ ...filters, tagIds })} label="Etiquetas" placeholder="Todas las etiquetas" />
           </div>
         </div>
       )}
