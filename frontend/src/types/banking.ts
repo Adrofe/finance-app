@@ -49,7 +49,7 @@ export type TransactionTemplate = {
 export type TransactionTemplateRequest = Omit<TransactionTemplate, 'id'>;
 
 export type AppTab = 'banking' | 'investments' | 'wealth';
-export type BankingSubTab = 'dashboard' | 'accounts' | 'transactions' | 'templates' | 'budget' | 'import' | 'merchants' | 'tags' | 'taxes';
+export type BankingSubTab = 'dashboard' | 'accounts' | 'transactions' | 'templates' | 'budget' | 'comparison' | 'import' | 'merchants' | 'tags' | 'taxes';
 
 export type BankFormat = 'INTERNAL' | 'SANTANDER' | 'BBVA' | 'ING' | 'IMAGIN';
 

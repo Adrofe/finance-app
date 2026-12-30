@@ -11,6 +11,7 @@ const TABS: { id: BankingSubTab; label: string }[] = [
   { id: 'transactions', label: 'Transactions' },
   { id: 'templates', label: 'Plantillas' },
   { id: 'budget', label: 'Presupuesto' },
+  { id: 'comparison', label: 'Comparador' },
   { id: 'import', label: 'Importar' },
   { id: 'merchants', label: 'Merchants' },
   { id: 'tags', label: 'Tags' },

@@ -362,7 +362,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   box-shadow: none;
 }
 .at-table, .tt-table, .ict-table, .iot-table, .io-table, .fx-table, .twr-table, .w-items-table, .w-history-table,
-.tp-breakdown-table, .tp-transactions-table, .table, .btm-table, .ih-editor-table, .import-result__table {
+.tp-breakdown-table, .tp-transactions-table, .table, .cmp-table, .btm-table, .ih-editor-table, .import-result__table {
   font-size: var(--fs-sm);
 }
 .at-table thead, .tt-table thead, .ict-table thead, .iot-table thead, .io-table thead, .fx-table thead, .btm-table thead {
@@ -370,7 +370,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   border-bottom: 1px solid var(--line-strong);
 }
 .at-th, .tt-th, .ict-th, .iot-th, .io-table th, .fx-table th, .twr-table thead th, .w-items-table th, .w-history-table th,
-.tp-breakdown-table th, .tp-transactions-table th, .table th, .btm-table th, .ih-editor-table th, .import-result__table th {
+.tp-breakdown-table th, .tp-transactions-table th, .table th, .cmp-table thead th, .btm-table th, .ih-editor-table th, .import-result__table th {
   padding: 11px 14px;
   background: var(--surface-2);
   border-bottom: 1px solid var(--line-strong);
@@ -380,7 +380,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   white-space: nowrap;
 }
 .at-td, .tt-td, .ict-td, .iot-td, .io-table td, .fx-table td, .twr-table td, .w-items-table td, .w-history-table td,
-.tp-breakdown-row td, .tp-transactions-table td, .table td {
+.tp-breakdown-row td, .tp-transactions-table td, .table td, .cmp-table td, .cmp-table :is(tbody, tfoot) th {
   padding: 11px 14px;
   color: var(--ink);
 }

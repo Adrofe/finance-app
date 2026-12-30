@@ -25,6 +25,7 @@ import type { AppTab, BankingSubTab } from './types/banking';
 import type { InvestmentsSubTab } from './types/investments';
 import { AccountsTable } from './components/AccountsTable';
 import { Dashboard } from './components/Dashboard';
+import { YearComparison } from './components/YearComparison';
 
 function App() {
   const { accessToken, authLoading, authError, login, logout, showSessionWarning, secondsLeft, keepSession } = useAuth();
@@ -118,6 +119,10 @@ function App() {
 
           {bankingSubTab === 'budget' && (
             <BudgetPanel token={accessToken} onUnauthorized={handleUnauthorized} initialPlanId={budgetPlanToOpen} />
+          )}
+
+          {bankingSubTab === 'comparison' && (
+            <YearComparison token={accessToken} transactions={items} loading={loading} error={error} />
           )}
 
           {bankingSubTab === 'templates' && (
