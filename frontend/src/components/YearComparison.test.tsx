@@ -8,7 +8,7 @@ import { YearComparison } from './YearComparison';
 
 vi.mock('recharts', () => {
   const Container = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
-  return { BarChart: Container, Bar: Container, XAxis: Container, YAxis: Container, CartesianGrid: Container, Tooltip: Container, ResponsiveContainer: Container, Legend: Container, LabelList: Container };
+  return { BarChart: Container, Bar: Container, XAxis: Container, YAxis: Container, CartesianGrid: Container, Tooltip: Container, ResponsiveContainer: Container, Legend: Container, LabelList: Container, ReferenceLine: Container, Text: Container };
 });
 
 const transactions: Transaction[] = [

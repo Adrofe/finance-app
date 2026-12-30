@@ -55,6 +55,7 @@
   /* Income and expense bars when only part of them is highlighted */
   --income-dim: #c3e2d9;
   --expense-dim: #f1d2ca;
+  --investment-dim: #c9dbeb;
   --series-dim: #ddd6da;
 
   /* Shape */

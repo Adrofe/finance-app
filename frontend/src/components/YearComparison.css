@@ -58,13 +58,10 @@
 .cmp-cat small { display: block; color: var(--muted); font-size: var(--fs-2xs); font-weight: 400; }
 .cmp-row--nested th:first-child { padding-left: 44px; font-weight: 400; }
 
-.cmp-key { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-
 .cmp-diff small { display: block; font-size: var(--fs-2xs); font-weight: 400; }
 .cmp-table .cmp-diff--good { color: var(--pos); }
 .cmp-table .cmp-diff--bad { color: var(--neg); }
 
-.cmp-tooltip-row { display: flex; justify-content: space-between; gap: 16px; margin: 3px 0; padding-left: 8px; border-left: 3px solid; }
 
 @media (max-width: 960px) {
   .cmp-layout { grid-template-columns: minmax(0, 1fr); }

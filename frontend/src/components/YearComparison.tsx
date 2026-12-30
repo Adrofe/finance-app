@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, LabelList, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
-import { CHART_COLORS, CHART_SERIES, CHART_TICK, CHART_TOOLTIP_STYLE } from '../constants/chartTheme';
+import { CHART_COLORS, CHART_SERIES } from '../constants/chartTheme';
 import { getCategoryVisual } from '../constants/visualConfig';
 import { useTransactionCatalogs } from '../hooks/useTransactionCatalogs';
 import type { Transaction } from '../types/banking';
-import { assignTagColors, groupByTags, MAX_TAGS, remainder, share } from '../utils/tagHighlight';
+import { assignTagColors, groupByTags, MAX_TAGS, share } from '../utils/tagHighlight';
 import type { TagColor } from '../utils/tagHighlight';
 import { buildYearComparison, displayNodes, selectionTotals } from '../utils/yearComparison';
 import type { CategoryNode, FlowKind, YearTotals } from '../utils/yearComparison';
+import { GroupedBars } from './GroupedBars';
+import type { BarSeries } from './GroupedBars';
 import { Icon } from './Icon';
 import { TagPicker } from './TagPicker';
-import { TagStripes, TagStripesKey, tagFill } from './TagStripes';
 import './YearComparison.css';
 
 const KINDS: { id: FlowKind; label: string }[] = [
@@ -20,12 +20,18 @@ const KINDS: { id: FlowKind; label: string }[] = [
   { id: 'investment', label: 'Inversión' },
 ];
 
+const BALANCE_SERIES: BarSeries[] = [
+  { key: 'income', name: 'Ingresos', color: CHART_COLORS.income, rest: { name: 'Resto de ingresos', color: 'var(--income-dim)' } },
+  { key: 'expense', name: 'Gastos', color: CHART_COLORS.expense, rest: { name: 'Resto de gastos', color: 'var(--expense-dim)' } },
+  { key: 'investment', name: 'Inversión', color: 'var(--series-3)', rest: { name: 'Resto de inversión', color: 'var(--investment-dim)' } },
+  { key: 'net', name: 'Neto', color: 'var(--series-1)', rest: { name: 'Neto', color: 'var(--series-dim)' } },
+];
+
 const DEFAULT_YEARS = 5;
 const MAX_YEARS = CHART_SERIES.length;
 const CHART_ROWS = 8;
 
 const money = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
-const compact = new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 });
 const signed = (value: number) => `${value > 0 ? '+' : ''}${money.format(value)}`;
 
 /** A year keeps its colour whatever else is selected. */
@@ -36,46 +42,6 @@ const normalise = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036
 function CategoryEmoji({ code }: { code: string }) {
   const { emoji, color } = getCategoryVisual(code);
   return <span className="ttf-cat-emoji" style={{ color, background: `${color}22` }} aria-hidden="true">{emoji}</span>;
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function YearTooltip({ active, payload, label, labels }: any) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div style={CHART_TOOLTIP_STYLE}>
-      <p className="tag-tooltip-title">{labels.get(String(label))}</p>
-      {payload.map((entry: { name: string; value: number; color: string }) => (
-        <p key={entry.name} className="cmp-tooltip-row" style={{ borderColor: entry.color }}>
-          {entry.name} <strong>{money.format(entry.value)}</strong>
-        </p>
-      ))}
-    </div>
-  );
-}
-
-type TagAmount = { name: string; color: string; amount: number };
-type TagYearRow = { key: string; perYear: Record<number, { total: number; tags: TagAmount[] }> };
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function TagYearTooltip({ active, payload, label, labels, years }: any) {
-  const row = payload?.[0]?.payload as TagYearRow | undefined;
-  if (!active || !row) return null;
-  return (
-    <div style={CHART_TOOLTIP_STYLE}>
-      <p className="tag-tooltip-title">{labels.get(String(label))}</p>
-      {(years as number[]).map(year => (
-        <div key={year} className="tag-tooltip-group">
-          <p className="tag-tooltip-row"><span>{year}</span><strong>{money.format(row.perYear[year].total)}</strong></p>
-          {row.perYear[year].tags.filter(tag => tag.amount > 0).map(tag => (
-            <p key={tag.name} className="tag-tooltip-row">
-              <span><span className="tag-swatch" style={{ background: tag.color }} /> {tag.name}</span>
-              <span>{money.format(tag.amount)} · {share(tag.amount, row.perYear[year].total)}</span>
-            </p>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
 }
 
 type YearCellsProps = {
@@ -163,13 +129,15 @@ export function YearComparison({ token, transactions, loading, error }: YearComp
 
   const total = useMemo(() => selectionTotals(nodes, selected, years), [nodes, selected, years]);
 
-  /** Amounts of the highlighted tags, per category and for the whole selection. */
+  /** Amounts of the highlighted tags: per category, for the whole selection and for the yearly balance. */
   const tagged = useMemo(() => {
     if (highlighted.length === 0) return null;
     const groups = groupByTags(transactions, highlighted.map(tag => tag.id));
     const measure = (items: Transaction[]) => {
-      const found = buildYearComparison(items, categories, typeMap, sameSpan ? monthDay : undefined).nodes[kind];
+      const built = buildYearComparison(items, categories, typeMap, sameSpan ? monthDay : undefined);
+      const found = built.nodes[kind];
       return {
+        balance: built.totals,
         byCategory: new Map(found.flatMap(node => [node, ...node.children]).map(node => [node.key, node.totals])),
         total: selectionTotals(found, selected, years),
       };
@@ -178,9 +146,7 @@ export function YearComparison({ token, transactions, loading, error }: YearComp
       tags: highlighted.map(({ id, color }) => ({
         id, color, name: `#${tags.find(tag => tag.id === id)?.name ?? id}`, ...measure(groups.byTag.get(id)!),
       })),
-      segments: groups.segments
-        .map(({ key, tagIds, items }) => ({ key, tagIds, ...measure(items) }))
-        .filter(({ tagIds, total: amounts }) => tagIds.length === 1 || years.some(year => amounts[year])),
+      segments: groups.segments.map(({ key, tagIds, items }) => ({ key, tagIds, ...measure(items) })),
     };
   }, [transactions, highlighted, categories, typeMap, sameSpan, monthDay, kind, selected, years, tags]);
 
@@ -218,33 +184,27 @@ export function YearComparison({ token, transactions, loading, error }: YearComp
   const visibleNodes = query ? nodes.filter(node => matches(node) || node.children.some(matches)) : nodes;
 
   const barRows = (showAllBars ? rows : rows.slice(0, CHART_ROWS)).map(({ node }) => node);
-  const axisLabels = new Map(barRows.map(node => [node.key, node.key.endsWith(':own') ? `${node.parentName}, sin subcategoría` : node.name]));
-  const tooltipLabels = new Map(barRows.map(node => [node.key, node.parentName ? `${node.parentName}: ${node.name}` : node.name]));
-  const barData = barRows.map(node => ({
+  const barGroups = barRows.map(node => ({
     key: node.key,
-    ...Object.fromEntries(years.map(year => [`y${year}`, node.totals[year] ?? 0])),
+    label: node.key.endsWith(':own') ? `${node.parentName}, sin subcategoría` : node.name,
+    title: node.parentName ? `${node.parentName}: ${node.name}` : node.name,
   }));
+  const yearSeries = years.map((year): BarSeries => ({
+    key: String(year), name: String(year), color: yearColor(year), shortName: `’${String(year).slice(2)}`, rest: { name: 'Resto', color: 'var(--series-dim)' },
+  }));
+  const rowTotals = new Map(barRows.map(node => [node.key, node.totals]));
 
-  const tagBarData = tagged && barRows.map(node => {
-    const row: TagYearRow & Record<string, unknown> = { key: node.key, perYear: {} };
-    years.forEach(year => {
-      const total = node.totals[year] ?? 0;
-      const parts = tagged.segments.map(segment => segment.byCategory.get(node.key)?.[year] ?? 0);
-      tagged.segments.forEach((segment, index) => { row[`y${year}_${segment.key}`] = parts[index]; });
-      row[`y${year}_rest`] = remainder(total, parts);
-      row[`y${year}_label`] = total > 0 ? String(year) : '';
-      row.perYear[year] = {
-        total,
-        tags: tagged.tags.map(({ name, color, byCategory }) => ({ name, color, amount: byCategory.get(node.key)?.[year] ?? 0 })),
-      };
-    });
-    return row;
-  });
-  const striped = tagged?.segments.find(segment => segment.tagIds.length > 1);
+  /** Turns every highlighted tag and segment into the shape the charts expect. */
+  const chartTags = (amountOf: (source: NonNullable<typeof tagged>['tags'][number] | NonNullable<typeof tagged>['segments'][number], group: string, series: string) => number) => tagged && {
+    highlighted,
+    tags: tagged.tags.map(tag => ({ name: tag.name, color: tag.color, amount: (group: string, series: string) => amountOf(tag, group, series) })),
+    segments: tagged.segments.map(segment => ({ key: segment.key, tagIds: segment.tagIds, amount: (group: string, series: string) => amountOf(segment, group, series) })),
+  };
 
   const kindLabel = KINDS.find(item => item.id === kind)!.label;
   const growth = kind === 'expense' ? 'bad' : 'good';
   const hasInvestment = years.some(year => comparison.totals.investment[year]);
+  const balance: Record<string, YearTotals> = { ...comparison.totals, net };
 
   return (
     <div className="cmp">
@@ -306,6 +266,12 @@ export function YearComparison({ token, transactions, loading, error }: YearComp
                 <tfoot><tr><th scope="row">Neto (ingresos − gastos)</th><YearCells totals={net} years={years} growth="good" /></tr></tfoot>
               </table>
             </div>
+            <GroupedBars
+              groups={years.map(year => ({ key: String(year), label: String(year), title: year === currentYear ? `${year}, en curso` : String(year) }))}
+              series={BALANCE_SERIES.filter(({ key }) => key !== 'investment' || hasInvestment)}
+              amount={(year, concept) => balance[concept][Number(year)] ?? 0}
+              tagged={chartTags((source, year, concept) => concept === 'net' ? 0 : source.balance[concept as FlowKind][Number(year)] ?? 0)}
+            />
           </section>
 
           <div className="cmp-layout">
@@ -421,41 +387,15 @@ export function YearComparison({ token, transactions, loading, error }: YearComp
                             </tbody>
                           </table>
                         </div>
-                        <p className="cmp-footnote cmp-key">
-                          <span>Porcentajes sobre el total seleccionado de cada año.</span>
-                          {striped && <TagStripesKey tagIds={striped.tagIds} highlighted={highlighted} />}
-                          <span><span className="tag-swatch" style={{ background: 'var(--series-dim)' }} /> Resto</span>
-                        </p>
+                        <p className="cmp-footnote">Porcentajes sobre el total seleccionado de cada año.</p>
                       </>
                     )}
-                    {tagged && tagBarData ? (
-                      <ResponsiveContainer width="100%" height={tagBarData.length * (years.length * 15 + 18) + 32}>
-                        <BarChart key={tagged.segments.map(segment => segment.key).join()} data={tagBarData} layout="vertical" barSize={12} barGap={3} margin={{ top: 0, right: 40, left: 0, bottom: 0 }}>
-                          <CartesianGrid stroke={CHART_COLORS.grid} horizontal={false} />
-                          <XAxis type="number" tick={CHART_TICK} tickFormatter={value => `${compact.format(Number(value))} €`} />
-                          <YAxis type="category" dataKey="key" width={116} tick={CHART_TICK} interval={0} tickFormatter={key => axisLabels.get(String(key)) ?? ''} />
-                          <Tooltip cursor={{ fill: 'var(--surface-2)' }} content={<TagYearTooltip labels={tooltipLabels} years={years} />} />
-                          <TagStripes segments={tagged.segments} highlighted={highlighted} />
-                          {years.flatMap(year => [
-                            ...tagged.segments.map(({ key, tagIds }) => <Bar key={`${year}_${key}`} dataKey={`y${year}_${key}`} stackId={year} fill={tagFill(tagIds, highlighted)} />),
-                            <Bar key={`${year}_rest`} dataKey={`y${year}_rest`} stackId={year} fill="var(--series-dim)" radius={[0, 3, 3, 0]}>
-                              <LabelList dataKey={`y${year}_label`} position="right" fontSize={10} fill="var(--muted)" />
-                            </Bar>,
-                          ])}
-                        </BarChart>
-                      </ResponsiveContainer>
-                    ) : (
-                      <ResponsiveContainer width="100%" height={barData.length * (years.length * 12 + 18) + 64}>
-                        <BarChart data={barData} layout="vertical" barSize={10} barGap={2} margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
-                          <CartesianGrid stroke={CHART_COLORS.grid} horizontal={false} />
-                          <XAxis type="number" tick={CHART_TICK} tickFormatter={value => `${compact.format(Number(value))} €`} />
-                          <YAxis type="category" dataKey="key" width={116} tick={CHART_TICK} interval={0} tickFormatter={key => axisLabels.get(String(key)) ?? ''} />
-                          <Tooltip cursor={{ fill: 'var(--surface-2)' }} content={<YearTooltip labels={tooltipLabels} />} />
-                          <Legend verticalAlign="top" align="left" height={32} itemSorter={null} />
-                          {years.map(year => <Bar key={year} dataKey={`y${year}`} name={String(year)} fill={yearColor(year)} radius={[0, 3, 3, 0]} />)}
-                        </BarChart>
-                      </ResponsiveContainer>
-                    )}
+                    <GroupedBars
+                      groups={barGroups}
+                      series={yearSeries}
+                      amount={(category, year) => rowTotals.get(category)?.[Number(year)] ?? 0}
+                      tagged={chartTags((source, category, year) => source.byCategory.get(category)?.[Number(year)] ?? 0)}
+                    />
                   </section>
                 </>
               )}
