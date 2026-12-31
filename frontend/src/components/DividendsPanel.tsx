@@ -13,7 +13,7 @@ import type { Dividend, InvestmentInstrument } from '../types/investments';
 import { bankingMismatch, dividendAmounts, linkableIncome, looksLikeDividend } from '../utils/dividends';
 import { errorMessage } from '../utils/errors';
 import { INTEREST_CATEGORY, INTEREST_TAX_TYPE, interestByAccount } from '../utils/interest';
-import { DividendLinker } from './DividendLinker';
+import { DividendLinker, type InterestDraft } from './DividendLinker';
 import { DividendModal } from './DividendModal';
 import { Icon } from './Icon';
 import { InterestSummary } from './InterestSummary';
@@ -119,23 +119,37 @@ export function DividendsPanel({ token, transactions, transactionsLoading, trans
   }, { net: 0, tax: 0 });
 
   /** The category goes last: it takes the income off the list, so until then it can be tried again. */
-  const markAsInterest = async (transaction: Transaction, withholding: number) => {
+  const markOneAsInterest = async ({ transaction, withholding }: InterestDraft, taxTypeId: number | undefined) => {
     const id = transaction.id!;
     const recorded = await CatalogService.getTransactionTax(token, id);
     if (withholding > 0) {
-      const taxType = (await CatalogService.fetchTaxTypes(token)).find(item => item.code === INTEREST_TAX_TYPE);
-      if (!taxType) throw new Error(`Banking has no tax type ${INTEREST_TAX_TYPE}`);
+      if (taxTypeId == null) throw new Error(`Banking has no tax type ${INTEREST_TAX_TYPE}`);
       await CatalogService.saveTransactionTax(token, id, {
         grossAmount: dividendAmounts(transaction.amount ?? 0, true, withholding).gross,
         taxAmount: withholding,
-        taxTypeId: taxType.id,
+        taxTypeId,
         notes: recorded?.notes,
       });
     } else if (recorded) {
       await CatalogService.deleteTransactionTax(token, id);
     }
     await updateTransaction(token, id, { ...transaction, categoryId: interestCategoryId });
-    await refresh();
+  };
+
+  /** One at a time, because each one updates the balance of its account. */
+  const markAsInterest = async (drafts: InterestDraft[], onProgress?: (done: number) => void) => {
+    const taxTypeId = (await CatalogService.fetchTaxTypes(token)).find(item => item.code === INTEREST_TAX_TYPE)?.id;
+    const failures = new Map<number, unknown>();
+    for (const [index, draft] of drafts.entries()) {
+      try {
+        await markOneAsInterest(draft, taxTypeId);
+      } catch (err) {
+        failures.set(draft.transaction.id!, err);
+      }
+      onProgress?.(index + 1);
+    }
+    if (failures.size < drafts.length) await refresh();
+    return failures;
   };
 
   // Dividends saved as already taxed but without the tax, unless their income was edited in banking

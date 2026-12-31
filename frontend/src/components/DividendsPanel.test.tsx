@@ -144,6 +144,36 @@ describe('dividends panel', () => {
     expect(save).toHaveBeenCalledTimes(2);
   });
 
+  it('marks several incomes as interest at once', async () => {
+    vi.mocked(CatalogService.fetchCategories).mockResolvedValue([{ id: 40, name: 'Interest', code: 'INC.INT' }]);
+    vi.spyOn(CatalogService, 'fetchTaxTypes').mockResolvedValue([{ id: 2, code: 'INTEREST_TAX', name: '' }]);
+    vi.spyOn(CatalogService, 'getTransactionTax').mockResolvedValue(null);
+    const save = vi.spyOn(CatalogService, 'saveTransactionTax').mockResolvedValue({} as never);
+    const income = [501, 503, 504].map(id => ({ ...transactions[1], id, description: `Dividendo ${id}` }));
+    vi.mocked(updateTransaction).mockImplementation(async (_token, id) => {
+      if (id === 504) throw new Error('down');
+      return { id };
+    });
+    show([...income, transactions[2]]);
+    const all = await screen.findByRole('checkbox', { name: 'Seleccionar todos los ingresos mostrados' }) as HTMLInputElement;
+    expect((screen.getByRole('button', { name: 'Marcar como interés' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(all);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar Dividendo 501' }));
+    expect(all.indeterminate).toBe(true);
+    fireEvent.change(screen.getByLabelText('Buscar ingresos'), { target: { value: '503' } });
+    expect(screen.getByRole('button', { name: 'Marcar 1 como interés' })).toBeTruthy(); // hidden ones are left out
+    fireEvent.change(screen.getByLabelText('Buscar ingresos'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Retención de Dividendo 503'), { target: { value: '5' } });
+    vi.mocked(fetchDividends).mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar 2 como interés' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('No se pudieron marcar 1 de 2');
+    expect(vi.mocked(updateTransaction).mock.calls.map(call => call[1])).toEqual([503, 504]);
+    expect(save).toHaveBeenCalledWith('test', 503, expect.objectContaining({ grossAmount: 45.5, taxAmount: 5, taxTypeId: 2 }));
+    expect(fetchDividends).toHaveBeenCalledTimes(1);
+    expect((screen.getByRole('checkbox', { name: 'Seleccionar Dividendo 503' }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole('checkbox', { name: 'Seleccionar Dividendo 504' }) as HTMLInputElement).checked).toBe(true);
+  });
+
   it('asks what to do with the income when deleting', async () => {
     show();
     const open = async () => fireEvent.click(await screen.findByRole('button', { name: 'Eliminar dividendo de ITX' }));
