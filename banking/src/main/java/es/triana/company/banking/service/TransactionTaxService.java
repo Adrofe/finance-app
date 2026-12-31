@@ -18,9 +18,14 @@ import es.triana.company.banking.service.exception.TransactionNotFoundException;
 import es.triana.company.banking.service.exception.TransactionTaxNotFoundException;
 import es.triana.company.banking.service.exception.TransactionTaxValidationException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Service
 public class TransactionTaxService {
+
+    private static final String INTEREST_TAX_TYPE = "INTEREST_TAX";
+    private static final BigDecimal INTEREST_TAX_PCT = BigDecimal.valueOf(19);
+    private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
 
     private final TransactionTaxRepository transactionTaxRepository;
     private final TransactionRepository transactionRepository;
@@ -105,6 +110,25 @@ public class TransactionTaxService {
         transactionService.updateTransactionAmount(transactionId, netAmount, tenantId);
 
         return toDto(savedTax);
+    }
+
+    /**
+     * Records the default tax of an interest payment, worked out from the net amount received.
+     */
+    public void saveDefaultInterestTax(Long transactionId, BigDecimal netAmount, Long tenantId) {
+        BigDecimal tax = netAmount.multiply(INTEREST_TAX_PCT)
+                .divide(ONE_HUNDRED.subtract(INTEREST_TAX_PCT), 2, RoundingMode.HALF_UP);
+        if (tax.signum() <= 0) {
+            return;
+        }
+
+        TaxType taxType = taxTypeRepository.findByCode(INTEREST_TAX_TYPE)
+                .orElseThrow(() -> new TransactionTaxValidationException("Tax type not found: " + INTEREST_TAX_TYPE));
+        saveTaxForTransaction(transactionId, TransactionTaxRequest.builder()
+                .grossAmount(netAmount.add(tax))
+                .taxAmount(tax)
+                .taxTypeId(taxType.getId())
+                .build(), tenantId);
     }
 
     public void deleteTaxForTransaction(Long transactionId, Long tenantId) {

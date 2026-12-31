@@ -21,6 +21,7 @@ import es.triana.company.banking.model.api.TransactionDTO;
 import es.triana.company.banking.model.db.Account;
 import es.triana.company.banking.model.db.Merchant;
 import es.triana.company.banking.repository.AccountsRepository;
+import es.triana.company.banking.repository.CategoryRepository;
 import es.triana.company.banking.repository.MerchantRepository;
 import es.triana.company.banking.repository.TransactionRepository;
 import es.triana.company.banking.repository.TransactionTypeRepository;
@@ -32,12 +33,16 @@ import es.triana.company.banking.service.exception.TransactionValidationExceptio
 @Service
 public class CSVImporterService {
 
+    private static final String INTEREST_CATEGORY = "INC.INT";
+
     private final AccountsRepository accountsRepository;
     private final MerchantRepository merchantRepository;
     private final TransactionRepository transactionRepository;
     private final TransactionService transactionService;
     private final MerchantMatcherService merchantMatcherService;
     private final TransactionTypeRepository transactionTypeRepository;
+    private final CategoryRepository categoryRepository;
+    private final TransactionTaxService transactionTaxService;
     private final Map<BankFormat, BankCsvMapper> mappers;
 
     public CSVImporterService(
@@ -47,6 +52,8 @@ public class CSVImporterService {
             TransactionService transactionService,
             MerchantMatcherService merchantMatcherService,
             TransactionTypeRepository transactionTypeRepository,
+            CategoryRepository categoryRepository,
+            TransactionTaxService transactionTaxService,
             List<BankCsvMapper> bankCsvMappers) {
         this.accountsRepository = accountsRepository;
         this.merchantRepository = merchantRepository;
@@ -54,6 +61,8 @@ public class CSVImporterService {
         this.transactionService = transactionService;
         this.merchantMatcherService = merchantMatcherService;
         this.transactionTypeRepository = transactionTypeRepository;
+        this.categoryRepository = categoryRepository;
+        this.transactionTaxService = transactionTaxService;
         this.mappers = new EnumMap<>(BankFormat.class);
         for (BankCsvMapper mapper : bankCsvMappers) {
             this.mappers.put(mapper.getSupportedFormat(), mapper);
@@ -80,6 +89,8 @@ public class CSVImporterService {
         // Pre-load EXPENSE / INCOME type IDs for automatic assignment
         Long expenseTypeId = transactionTypeRepository.findByName("EXPENSE").map(t -> t.getId()).orElse(null);
         Long incomeTypeId  = transactionTypeRepository.findByName("INCOME").map(t -> t.getId()).orElse(null);
+
+        Long interestCategoryId = categoryRepository.findByCode(INTEREST_CATEGORY).map(c -> c.getId()).orElse(null);
 
         CsvImportResult result = new CsvImportResult();
         result.setTotalRows(rows.size());
@@ -115,14 +126,24 @@ public class CSVImporterService {
 
             try {
                 TransactionDTO transactionDTO = toTransactionDto(row, defaultAccount, tenantId, allMerchants, expenseTypeId, incomeTypeId);
-                transactionService.createTransaction(transactionDTO, tenantId);
+                TransactionDTO created = transactionService.createTransaction(transactionDTO, tenantId);
                 result.incrementSuccess();
+                if (isInterest(transactionDTO, interestCategoryId)) {
+                    transactionTaxService.saveDefaultInterestTax(created.getId(), BigDecimal.valueOf(transactionDTO.getAmount()), tenantId);
+                }
             } catch (RuntimeException ex) {
                 result.addError(buildError(row.rowNumber(), "row", ex.getMessage(), row.rawLine()));
             }
         }
 
         return result;
+    }
+
+    private boolean isInterest(TransactionDTO transaction, Long interestCategoryId) {
+        return interestCategoryId != null
+                && interestCategoryId.equals(transaction.getCategoryId())
+                && transaction.getAmount() > 0
+                && transaction.getDestinationAccountId() == null;
     }
 
     private void validateImportRequest(CsvImportRequest request, Long tenantId) {
