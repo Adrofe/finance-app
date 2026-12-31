@@ -37,6 +37,15 @@ public class EurConversionService {
         return amount.divide(rate, 10, RoundingMode.HALF_UP);
     }
 
+    /** Converts using the rate in force on {@code date} (latest earlier rate). */
+    @Transactional(readOnly = true)
+    public BigDecimal toEur(BigDecimal amount, String currency, LocalDate date) {
+        if (amount == null || currency == null || EUR.equalsIgnoreCase(currency.trim())) {
+            return amount;
+        }
+        return amount.divide(rateOn(date, currency.trim().toUpperCase()), 10, RoundingMode.HALF_UP);
+    }
+
     /** Converts EUR into {@code currency} with the rate in force on {@code date} (latest earlier rate). */
     @Transactional(readOnly = true)
     public BigDecimal fromEur(BigDecimal eurAmount, String currency, LocalDate date) {
@@ -44,13 +53,16 @@ public class EurConversionService {
             return eurAmount;
         }
         String normalized = currency.trim().toUpperCase();
-        BigDecimal rate = exchangeRateRepository
+        return eurAmount.multiply(rateOn(date, normalized)).setScale(10, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal rateOn(LocalDate date, String normalized) {
+        return exchangeRateRepository
                 .findFirstByFromCurrencyAndToCurrencyAndAsOfLessThanEqualOrderByAsOfDesc(EUR, normalized, date)
                 .or(() -> exchangeRateRepository.findFirstByFromCurrencyAndToCurrencyOrderByAsOfDesc(EUR, normalized))
                 .map(r -> r.getRate())
                 .filter(r -> r.signum() > 0)
                 .orElseThrow(() -> new InvestmentValidationException(
                         "No EUR/" + normalized + " exchange rate available. Populate exchange_rates first."));
-        return eurAmount.multiply(rate).setScale(10, RoundingMode.HALF_UP);
     }
 }

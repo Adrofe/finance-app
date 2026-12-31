@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import es.triana.company.investments.model.api.ApiResponse;
+import es.triana.company.investments.service.exception.BankingApiException;
 import es.triana.company.investments.service.exception.CatalogNotFoundException;
 import es.triana.company.investments.service.exception.InvestmentNotFoundException;
 import es.triana.company.investments.service.exception.InvestmentValidationException;
@@ -19,7 +20,8 @@ import es.triana.company.investments.service.exception.InvestmentValidationExcep
     InvestmentsController.class,
     OperationsController.class,
     PriceController.class,
-    InvestmentCatalogController.class })
+    InvestmentCatalogController.class,
+    DividendController.class })
 public class InvestmentExceptionHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(InvestmentExceptionHandler.class);
@@ -52,6 +54,13 @@ public class InvestmentExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleCatalogNotFoundException(CatalogNotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiResponse<>(404, exception.getMessage(), null));
+    }
+
+    @ExceptionHandler(BankingApiException.class)
+    public ResponseEntity<ApiResponse<Void>> handleBankingApiException(BankingApiException exception) {
+        LOG.error("Banking API call failed", exception);
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(new ApiResponse<>(502, exception.getMessage(), null));
     }
 
     @ExceptionHandler(Exception.class)

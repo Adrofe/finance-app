@@ -879,7 +879,7 @@ El feed ECB histórico solo cubre los últimos ~90 días. Para fechas anteriores
 
 ### Funcionales
 
-- [ ] Soporte a dividendos como tipo de operación (`DIVIDEND`).
+- [x] Dividendos vinculados a su ingreso en `banking` (`/v1/api/investments/dividends`).
 - [ ] Splits de acciones con recálculo automático de lotes FIFO.
 - [ ] Valoración de cartera en tiempo real con soporte multi-divisa (conversión al vuelo a EUR).
 - [ ] Export a CSV/PDF del resumen fiscal para declaración de renta.

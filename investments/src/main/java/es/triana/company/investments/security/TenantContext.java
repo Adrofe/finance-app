@@ -50,6 +50,15 @@ public class TenantContext {
         }
     }
 
+    /** Token of the authenticated user, to call other services on their behalf. */
+    public String getCurrentToken() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) {
+            throw new IllegalStateException("Authenticated principal is not a valid JWT");
+        }
+        return jwt.getTokenValue();
+    }
+
     /**
      * Gets the username of the authenticated user.
      * 
