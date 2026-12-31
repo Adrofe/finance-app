@@ -9,6 +9,7 @@ const TABS: { id: InvestmentsSubTab; label: string }[] = [
   { id: 'dashboard',   label: 'Dashboard' },
   { id: 'investments', label: 'Investments' },
   { id: 'fifo',        label: 'FIFO Operations' },
+  { id: 'dividends',   label: 'Dividendos' },
   { id: 'catalog',     label: 'Available Assets' },
   { id: 'forex',       label: 'FX Rates' },
 ];

@@ -61,7 +61,7 @@ finance-app/
 - Linked transactions (e.g. internal transfers).
 - Flyway schema: `banking`. Migrations: `V1__init.sql` … `V10__transaction_taxes.sql`.
 - Calls out to: nothing (it is the source of truth for transactions).
-- Consumed by: budget, wealth.
+- Consumed by: budget, wealth, investments.
 
 ### investments (port 8082)
 - Investment portfolio: instruments, operations (BUY/SELL), positions.
@@ -70,8 +70,9 @@ finance-app/
 - Fund/ETF exposure breakdown by COUNTRY, REGION, SECTOR, INDUSTRY, MARKET_REGIME.
 - Alias mapping for untranslated exposure bucket names (e.g. from Finect).
 - Price auto-refresh scheduler (cron; excludes FUND and ETF by default).
+- Dividends: each one owns an income transaction in banking (`transaction_id`). Creating, editing or deleting a dividend does the same to its transaction and its withholding; edits made in banking are not copied back, the UI only flags them.
 - Flyway schema: `investments`.
-- Calls out to: banking (account balances).
+- Calls out to: banking (`clients.banking.base-url`; transactions and taxes of the dividends).
 
 ### wealth (port 8083)
 - Periodic net-worth snapshots aggregating banking + investments.
@@ -92,10 +93,10 @@ finance-app/
 - **Auth:** Keycloak OIDC via `authService.ts`.
 - **Services:** one file per backend domain in `frontend/src/services/`.
   - `accountsService.ts`, `transactionsService.ts`, `merchantsService.ts` → banking
-  - `investmentCatalogService.ts`, `investmentOperationsService.ts`, `exchangeRatesService.ts` → investments
+  - `investmentCatalogService.ts`, `investmentOperationsService.ts`, `dividendsService.ts`, `exchangeRatesService.ts` → investments
   - `wealthService.ts` → wealth
   - `budgetService.ts` → budget
-- **Key components:** `Dashboard`, `TransactionsTable`, `InvestmentsDashboard`, `WealthPanel`, `BudgetPanel`, `TaxWithholdingReport`.
+- **Key components:** `Dashboard`, `TransactionsTable`, `InvestmentsDashboard`, `DividendsPanel`, `WealthPanel`, `BudgetPanel`, `TaxWithholdingReport`.
 - Runtime config via `frontend/src/config/env.ts` (reads `VITE_*` env vars).
 - Environment variables are set at Docker build time via `--build-arg`.
 

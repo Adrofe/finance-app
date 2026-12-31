@@ -8,6 +8,7 @@ import { fetchInstruments, fetchInvestmentTypes, fetchPlatforms, fetchPortfolioH
 import { fetchExposureOverview, fetchInvestmentPositions, fetchInvestmentSummary, fetchOperations, fetchTaxSummary, recalculateAllPositions } from '../services/investmentOperationsService';
 import { FINANCE_EVENTS } from '../events/financeEvents';
 import { CatalogService } from '../services/catalogService';
+import { fetchDividends } from '../services/dividendsService';
 import { fetchExchangeRates } from '../services/exchangeRatesService';
 import { InvestmentCatalogTable } from './InvestmentCatalogTable';
 import { InvestmentsOverviewTable } from './InvestmentsOverviewTable';
@@ -25,6 +26,7 @@ vi.mock('../services/investmentOperationsService', () => ({
   fetchInvestmentPositions: vi.fn(), fetchInvestmentSummary: vi.fn(), fetchOperations: vi.fn(),
   fetchExposureOverview: vi.fn(), fetchTaxSummary: vi.fn(), recalculateAllPositions: vi.fn(),
 }));
+vi.mock('../services/dividendsService', () => ({ fetchDividends: vi.fn() }));
 vi.mock('../services/exchangeRatesService', () => ({ fetchExchangeRates: vi.fn(), deleteExchangeRate: vi.fn(), refreshExchangeRatesForDay: vi.fn(), upsertExchangeRate: vi.fn() }));
 
 const types = [
@@ -41,7 +43,7 @@ const groups = instruments.map((instrument, index) => ({
   instrumentId: instrument.id, instrumentSymbol: instrument.symbol, instrumentName: instrument.name,
   typeCode: types[index].code, typeName: types[index].name, currency: 'EUR', instrumentCurrency: 'EUR',
   positions: 1, quantity: 1, investedAmount: (index + 1) * 100, currentValue: (index + 1) * 110,
-  pnl: (index + 1) * 10, pnlPct: 10, platforms: ['Platform'],
+  dividendsEur: index === 0 ? 5 : 0, platforms: ['Platform'],
   countryCode: index === 0 ? 'ES' : 'US', region: '', sector: '', industry: '',
 }));
 const summary = { totalInvested: 600, totalCurrentValue: 660, totalPnl: 60, totalPnlPct: 10, positions: 3, byType: [] };
@@ -57,6 +59,7 @@ beforeEach(() => {
   vi.mocked(fetchInstruments).mockResolvedValue(instruments);
   vi.mocked(fetchInvestmentTypes).mockResolvedValue(types);
   vi.mocked(fetchPlatforms).mockResolvedValue([]);
+  vi.mocked(fetchDividends).mockResolvedValue([]);
   vi.mocked(fetchExchangeRates).mockResolvedValue([]);
   vi.spyOn(CatalogService, 'fetchCategories').mockResolvedValue([]);
 });
@@ -121,6 +124,13 @@ describe('investment type filters', () => {
     expect(document.querySelector('.io-kpi--invested')?.textContent).toContain('600,00');
   });
 
+  it('counts dividends as profit in the table and the total', () => {
+    render(<InvestmentsOverviewTable token="test" />);
+    const row = within(screen.getByText('Fondo Uno').closest('tr')!);
+    expect(row.getByText('+15.00%')).toBeTruthy(); // 10 of price and 5 of dividends over 100
+    expect(document.querySelector('.io-kpi--gain')?.textContent).toMatch(/65,00.*incluye 5,00/);
+  });
+
   it('allows multiple types in FIFO and resets them together', async () => {
     const positions = instruments.map((instrument, index) => ({
       id: instrument.id, tenantId: 1, typeId: instrument.typeId, typeCode: types[index].code,
@@ -166,7 +176,7 @@ describe('investment type filters', () => {
       summary, taxSummary: null, exposureOverview: null, portfolioHistory: null,
       selectedTypeCodes: [], setSelectedTypeCodes, typeFilters: types,
       selectedYear: 2025, setSelectedYear: vi.fn(), availableYears: [2025],
-      instrumentComposition: [], typeComposition: [], realizedSeries: [], realizedAllTime: 0,
+      instrumentComposition: [], typeComposition: [], realizedSeries: [], realizedAllTime: 0, dividendSeries: [],
       unrealizedCurrent: 0, bestInstrument: null, loading: false, error: null, clearError: vi.fn(),
     } as unknown as ReturnType<typeof useInvestmentsDashboard>);
     render(<InvestmentsDashboard token="test" />);

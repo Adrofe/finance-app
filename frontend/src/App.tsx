@@ -7,6 +7,7 @@ import { BankImportPanel } from './components/BankImportPanel';
 import { MerchantEditPanel } from './components/MerchantEditPanel';
 import { TagsPanel } from './components/TagsPanel';
 import { TaxWithholdingReport } from './components/TaxWithholdingReport';
+import { DividendsPanel } from './components/DividendsPanel';
 import { InvestmentsSubTabs } from './components/InvestmentsSubTabs';
 import { InvestmentCatalogTable } from './components/InvestmentCatalogTable';
 import { InvestmentsDashboard } from './components/InvestmentsDashboard';
@@ -187,6 +188,22 @@ function App() {
                 <span>CRUD de compras y ventas con recalculo FIFO</span>
               </div>
               <InvestmentOperationsTable token={accessToken} onUnauthorized={handleUnauthorized} />
+            </article>
+          )}
+
+          {investmentsSubTab === 'dividends' && (
+            <article className="sheet">
+              <div className="sheet-header">
+                <h3>Dividendos</h3>
+                <span>Cada dividendo actualiza su ingreso en Banking</span>
+              </div>
+              <DividendsPanel
+                token={accessToken}
+                transactions={items}
+                transactionsLoading={loading}
+                transactionsError={error}
+                onUnauthorized={handleUnauthorized}
+              />
             </article>
           )}
 

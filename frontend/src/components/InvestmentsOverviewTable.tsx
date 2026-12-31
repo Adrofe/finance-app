@@ -10,7 +10,7 @@ import { Icon } from './Icon';
 import './investments-overview.css';
 import { InvestmentTypeFilter } from './InvestmentTypeFilter';
 
-type SortKey = 'symbol' | 'investedAmount' | 'currentValue' | 'pnl' | 'pnlPct' | 'quantity';
+type SortKey = 'symbol' | 'investedAmount' | 'currentValue' | 'dividends' | 'pnl' | 'pnlPct' | 'quantity';
 type SortDir = 'asc' | 'desc';
 
 function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
@@ -120,6 +120,13 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
     [eurRates],
   );
 
+  // Dividends are in EUR and the rest of each row in its own currency
+  const rows = useMemo(() => byInstrument.map((group) => {
+    const dividends = group.dividendsEur * (group.currency === 'EUR' ? 1 : eurRates.get(group.currency) ?? 1);
+    const pnl = group.currentValue - group.investedAmount + dividends;
+    return { ...group, dividends, pnl, pnlPct: group.investedAmount > 0 ? (pnl / group.investedAmount) * 100 : 0 };
+  }), [byInstrument, eurRates]);
+
   const eurSummary = useMemo(() => {
     if (!normalizeToEur) return null;
     let invested = 0;
@@ -128,9 +135,7 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
       invested += toEur(g.investedAmount, g.currency);
       current += toEur(g.currentValue, g.currency);
     }
-    const pnl = current - invested;
-    const pnlPct = invested > 0 ? (pnl / invested) * 100 : 0;
-    return { totalInvested: invested, totalCurrentValue: current, totalPnl: pnl, totalPnlPct: pnlPct };
+    return { totalInvested: invested, totalCurrentValue: current };
   }, [normalizeToEur, byInstrument, toEur]);
 
   const handleSort = (key: SortKey) => {
@@ -157,14 +162,14 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
   const displayRows = useMemo(() => {
     const q = search.toLowerCase().trim();
     const filtered = q
-      ? byInstrument.filter(
+      ? rows.filter(
           (g) =>
             g.instrumentSymbol.toLowerCase().includes(q) ||
             g.instrumentName.toLowerCase().includes(q) ||
             g.typeCode.toLowerCase().includes(q) ||
             g.platforms.some((p) => p.toLowerCase().includes(q)),
         )
-      : byInstrument;
+      : rows;
 
     const classificationFiltered = filtered.filter((g) => {
       if (selectedTypeCodes.length > 0 && !selectedTypeCodes.includes(g.typeCode)) return false;
@@ -181,24 +186,24 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
         case 'symbol':         cmp = a.instrumentSymbol.localeCompare(b.instrumentSymbol); break;
         case 'investedAmount': cmp = (normalizeToEur ? toEur(a.investedAmount, a.currency) : a.investedAmount) - (normalizeToEur ? toEur(b.investedAmount, b.currency) : b.investedAmount); break;
         case 'currentValue':   cmp = (normalizeToEur ? toEur(a.currentValue, a.currency) : a.currentValue) - (normalizeToEur ? toEur(b.currentValue, b.currency) : b.currentValue); break;
+        case 'dividends':      cmp = a.dividendsEur - b.dividendsEur; break;
         case 'pnl':            cmp = (normalizeToEur ? toEur(a.pnl, a.currency) : a.pnl) - (normalizeToEur ? toEur(b.pnl, b.currency) : b.pnl); break;
         case 'pnlPct':         cmp = a.pnlPct - b.pnlPct; break;
         case 'quantity':       cmp = a.quantity - b.quantity; break;
       }
       return sortDir === 'asc' ? cmp : -cmp;
     });
-  }, [byInstrument, search, sortKey, sortDir, normalizeToEur, toEur, countryFilter, regionFilter, sectorFilter, industryFilter, selectedTypeCodes]);
+  }, [rows, search, sortKey, sortDir, normalizeToEur, toEur, countryFilter, regionFilter, sectorFilter, industryFilter, selectedTypeCodes]);
 
   const hasFilters = Boolean(search.trim() || selectedTypeCodes.length || countryFilter || regionFilter || sectorFilter || industryFilter);
-  const filteredSummary = useMemo(() => {
-    const totals = displayRows.reduce((result, group) => ({
+  const filteredSummary = useMemo(
+    () => displayRows.reduce((result, group) => ({
       totalInvested: result.totalInvested + (normalizeToEur ? toEur(group.investedAmount, group.currency) : group.investedAmount),
       totalCurrentValue: result.totalCurrentValue + (normalizeToEur ? toEur(group.currentValue, group.currency) : group.currentValue),
       positions: result.positions + group.positions,
-    }), { totalInvested: 0, totalCurrentValue: 0, positions: 0 });
-    const totalPnl = totals.totalCurrentValue - totals.totalInvested;
-    return { ...totals, totalPnl, totalPnlPct: totals.totalInvested > 0 ? totalPnl / totals.totalInvested * 100 : 0 };
-  }, [displayRows, normalizeToEur, toEur]);
+    }), { totalInvested: 0, totalCurrentValue: 0, positions: 0 }),
+    [displayRows, normalizeToEur, toEur],
+  );
 
   if (loading) {
     return <p className="state">Cargando resumen de inversiones…</p>;
@@ -218,7 +223,9 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
   }
 
   const displaySummary = hasFilters ? filteredSummary : eurSummary ?? summary;
-  const pnlPositive = safeNumber(displaySummary.totalPnl) >= 0;
+  const totalDividends = displayRows.reduce((sum, group) => sum + group.dividendsEur, 0);
+  const totalPnl = displaySummary.totalCurrentValue - displaySummary.totalInvested + totalDividends;
+  const totalPnlPct = displaySummary.totalInvested > 0 ? (totalPnl / displaySummary.totalInvested) * 100 : 0;
 
   return (
     <div className="io-wrapper">
@@ -249,13 +256,13 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
           <span className="io-kpi-sub">{hasFilters ? 'Resultado filtrado' : normalizeToEur ? 'Normalizado a EUR' : 'Manual o por precio'}</span>
         </article>
 
-        <article className={`io-kpi ${pnlPositive ? 'io-kpi--gain' : 'io-kpi--loss'}`}>
+        <article className={`io-kpi ${totalPnl >= 0 ? 'io-kpi--gain' : 'io-kpi--loss'}`}>
           <span className="io-kpi-label">P&amp;L total</span>
-          <strong className={`io-kpi-value ${pnlClass(displaySummary.totalPnl)}`}>
-            {fmtMoney(displaySummary.totalPnl)}
+          <strong className={`io-kpi-value ${pnlClass(totalPnl)}`}>
+            {fmtMoney(totalPnl)}
           </strong>
-          <span className={`io-kpi-sub ${pnlClass(displaySummary.totalPnlPct)}`}>
-            {fmtPct(displaySummary.totalPnlPct)}
+          <span className={`io-kpi-sub ${pnlClass(totalPnlPct)}`}>
+            {fmtPct(totalPnlPct)}{totalDividends > 0 && ` · incluye ${fmtMoney(totalDividends)} de dividendos`}
           </span>
         </article>
 
@@ -362,6 +369,9 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
               <th className="io-right io-th-sortable" onClick={() => handleSort('currentValue')}>
                 Valor actual <SortIcon active={sortKey === 'currentValue'} dir={sortDir} />
               </th>
+              <th className="io-right io-th-sortable" onClick={() => handleSort('dividends')}>
+                Dividendos <SortIcon active={sortKey === 'dividends'} dir={sortDir} />
+              </th>
               <th className="io-right io-th-sortable" onClick={() => handleSort('pnl')}>
                 P&amp;L <SortIcon active={sortKey === 'pnl'} dir={sortDir} />
               </th>
@@ -374,7 +384,7 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
           <tbody>
             {displayRows.length === 0 && (
               <tr>
-                <td colSpan={10} className="io-empty">
+                <td colSpan={11} className="io-empty">
                   {hasFilters ? 'No hay instrumentos que coincidan con los filtros.' : 'Todavía no hay inversiones para mostrar.'}
                 </td>
               </tr>
@@ -422,6 +432,11 @@ export const InvestmentsOverviewTable: React.FC<Props> = ({ token, onUnauthorize
                   <td className="io-right io-mono">{fmtQty(group.quantity)}</td>
                   <td className="io-right io-mono">{fmtMoney(normalizeToEur ? toEur(group.investedAmount, group.currency) : group.investedAmount, normalizeToEur ? 'EUR' : group.currency)}</td>
                   <td className="io-right io-mono">{fmtMoney(normalizeToEur ? toEur(group.currentValue, group.currency) : group.currentValue, normalizeToEur ? 'EUR' : group.currency)}</td>
+                  <td className="io-right io-mono">
+                    {group.dividendsEur > 0
+                      ? fmtMoney(normalizeToEur ? group.dividendsEur : group.dividends, normalizeToEur ? 'EUR' : group.currency)
+                      : '—'}
+                  </td>
                   <td className="io-right">
                     <span className={`io-pnl-badge ${pnlPos ? 'io-pnl-pos' : 'io-pnl-neg'}`}>
                       <Icon name={pnlPos ? 'chevron-up' : 'chevron-down'} /> {fmtMoney(Math.abs(normalizeToEur ? toEur(group.pnl, group.currency) : group.pnl), normalizeToEur ? 'EUR' : group.currency)}

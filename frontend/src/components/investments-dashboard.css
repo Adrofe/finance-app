@@ -11,8 +11,11 @@
 
 .idb-metrics-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+
+/* Seven figures: the last one fills its row */
+.idb-metric-highlight { grid-column: span 2; }
 
 .idb-grid {
   display: grid;
@@ -252,6 +255,8 @@
   .idb-metrics-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .idb-metric-highlight { grid-column: 1 / -1; }
 }
 
 @media (max-width: 980px) {

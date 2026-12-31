@@ -142,6 +142,7 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
     typeComposition,
     realizedSeries,
     realizedAllTime,
+    dividendSeries,
     unrealizedCurrent,
     bestInstrument,
     loading,
@@ -173,6 +174,10 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
 
     return [Math.max(0, minimum - padding), maximum + padding];
   }, [portfolioHistory]);
+
+  const dividendsAllTime = dividendSeries.reduce((sum, item) => sum + item.net, 0);
+  const dividendsThisYear = dividendSeries.find((item) => item.year === today.slice(0, 4))?.net ?? 0;
+  const totalReturn = unrealizedCurrent + realizedAllTime + dividendsAllTime;
 
   if (loading) {
     return <p className="state">Cargando dashboard de inversiones...</p>;
@@ -216,6 +221,18 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
           <h3>P&amp;L Realizado (Total)</h3>
           <strong className={pnlClass(realizedAllTime)}>{fmtMoney(realizedAllTime)}</strong>
           <span>Ganancias/pérdidas cerradas por ventas</span>
+        </article>
+
+        <article className="metric-card">
+          <h3>Dividendos (Neto)</h3>
+          <strong>{fmtMoney(dividendsAllTime)}</strong>
+          <span>{fmtMoney(dividendsThisYear)} este año</span>
+        </article>
+
+        <article className="metric-card">
+          <h3>Rentabilidad Total</h3>
+          <strong className={pnlClass(totalReturn)}>{fmtMoney(totalReturn)}</strong>
+          <span>No realizado + realizado + dividendos</span>
         </article>
 
         <article className="metric-card idb-metric-highlight">
@@ -277,6 +294,36 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
                 />
                 <Line type="monotone" dataKey="valueEur" stroke={CHART_COLORS.main} strokeWidth={3} dot={false} name="valueEur" />
               </LineChart>
+            </ResponsiveContainer>
+          )}
+        </article>
+
+        <article className="idb-card idb-card--wide">
+          <div className="sheet-header">
+            <h3>Dividendos por Año</h3>
+            <span>Importe neto cobrado en EUR</span>
+          </div>
+          {dividendSeries.length === 0 ? (
+            <p className="idb-empty">Todavía no hay dividendos registrados.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={dividendSeries} margin={{ top: 8, right: 16, left: 0, bottom: 6 }}>
+                <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+                <XAxis dataKey="year" tick={CHART_TICK} axisLine={false} tickLine={false} />
+                <YAxis
+                  tick={CHART_TICK}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(value: number) => `${value.toLocaleString('es-ES')} €`}
+                  width={76}
+                />
+                <Tooltip
+                  formatter={((value: unknown) => [fmtMoney(Number(value)), 'Dividendos netos']) as never}
+                  contentStyle={CHART_TOOLTIP_STYLE}
+                  cursor={{ fill: 'var(--brand-soft)' }}
+                />
+                <Bar dataKey="net" fill={CHART_COLORS.income} radius={[4, 4, 0, 0]} maxBarSize={48} />
+              </BarChart>
             </ResponsiveContainer>
           )}
         </article>

@@ -1,4 +1,41 @@
-export type InvestmentsSubTab = 'dashboard' | 'investments' | 'fifo' | 'catalog' | 'forex';
+export type InvestmentsSubTab = 'dashboard' | 'investments' | 'fifo' | 'dividends' | 'catalog' | 'forex';
+
+/** Amounts are in the currency of the account; gross = net + withholding. */
+export type Dividend = {
+  id: number;
+  instrumentId: number;
+  instrumentSymbol: string;
+  instrumentName: string;
+  accountId: number;
+  /** Income transaction in banking. */
+  transactionId: number;
+  paymentDate: string;
+  grossAmount: number;
+  withholdingAmount: number;
+  netAmount: number;
+  currency: string;
+  netAmountEur: number;
+  taxPaid: boolean;
+  notes?: string | null;
+};
+
+export type DividendDraft = {
+  instrumentId: number;
+  accountId: number;
+  paymentDate: string;
+  /** Net amount when `taxPaid`, gross otherwise. */
+  amount: number;
+  taxPaid: boolean;
+  /** When missing, 0 if `taxPaid` and 19 % otherwise. */
+  withholdingAmount?: number;
+  notes?: string;
+};
+
+export type DividendLinkDraft = {
+  transactionId: number;
+  instrumentId: number;
+  withholdingAmount?: number;
+};
 
 export type InvestmentOperationType = 'BUY' | 'SELL';
 

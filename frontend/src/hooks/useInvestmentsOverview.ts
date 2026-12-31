@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FINANCE_EVENTS } from '../events/financeEvents';
 import axios from 'axios';
-import type { InvestmentInstrument, InvestmentPosition, InvestmentSummary } from '../types/investments';
+import type { Dividend, InvestmentInstrument, InvestmentPosition, InvestmentSummary } from '../types/investments';
+import { fetchDividends } from '../services/dividendsService';
 import { fetchInstruments } from '../services/investmentCatalogService';
 import { fetchInvestmentPositions, fetchInvestmentSummary } from '../services/investmentOperationsService';
+import { dividendsByInstrument } from '../utils/dividends';
 
 type InstrumentGroup = {
   instrumentId: number;
@@ -17,8 +19,8 @@ type InstrumentGroup = {
   quantity: number;
   investedAmount: number;
   currentValue: number;
-  pnl: number;
-  pnlPct: number;
+  /** Net dividends received so far, always in EUR. */
+  dividendsEur: number;
   platforms: string[];
   countryCode: string;
   region: string;
@@ -36,6 +38,7 @@ export function useInvestmentsOverview(token: string, onUnauthorized?: (message:
   const [summary, setSummary] = useState<InvestmentSummary | null>(null);
   const [positions, setPositions] = useState<InvestmentPosition[]>([]);
   const [instruments, setInstruments] = useState<InvestmentInstrument[]>([]);
+  const [dividends, setDividends] = useState<Dividend[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,11 +53,12 @@ export function useInvestmentsOverview(token: string, onUnauthorized?: (message:
     if (!silent) setLoading(true);
     setError(null);
 
-    Promise.all([fetchInvestmentSummary(token), fetchInvestmentPositions(token), fetchInstruments(token)])
-      .then(([loadedSummary, loadedPositions, loadedInstruments]) => {
+    Promise.all([fetchInvestmentSummary(token), fetchInvestmentPositions(token), fetchInstruments(token), fetchDividends(token)])
+      .then(([loadedSummary, loadedPositions, loadedInstruments, loadedDividends]) => {
         setSummary(loadedSummary);
         setPositions(sortPositions(loadedPositions.filter((p) => (p.quantity ?? 0) > 0)));
         setInstruments(loadedInstruments);
+        setDividends(loadedDividends);
       })
       .catch((err) => {
         if (axios.isAxiosError(err) && err.response?.status === 401) {
@@ -88,6 +92,7 @@ export function useInvestmentsOverview(token: string, onUnauthorized?: (message:
 
   const byInstrument = useMemo<InstrumentGroup[]>(() => {
     const grouped = new Map<number, InstrumentGroup>();
+    const dividendTotals = dividendsByInstrument(dividends);
     const instrumentsById = new Map(instruments.map((instrument) => [instrument.id, instrument]));
 
     for (const position of positions) {
@@ -113,8 +118,7 @@ export function useInvestmentsOverview(token: string, onUnauthorized?: (message:
           quantity,
           investedAmount: position.investedAmount,
           currentValue: current,
-          pnl: current - position.investedAmount,
-          pnlPct: position.investedAmount > 0 ? ((current - position.investedAmount) / position.investedAmount) * 100 : 0,
+          dividendsEur: dividendTotals.get(instrumentId) ?? 0,
           platforms: [platformName],
           countryCode: instrumentMeta?.countryCode ?? instrumentMeta?.countryName ?? '',
           region: instrumentMeta?.regionName ?? instrumentMeta?.regionCode ?? '',
@@ -128,8 +132,6 @@ export function useInvestmentsOverview(token: string, onUnauthorized?: (message:
       currentGroup.quantity += quantity;
       currentGroup.investedAmount += position.investedAmount;
       currentGroup.currentValue += current;
-      currentGroup.pnl = currentGroup.currentValue - currentGroup.investedAmount;
-      currentGroup.pnlPct = currentGroup.investedAmount > 0 ? (currentGroup.pnl / currentGroup.investedAmount) * 100 : 0;
 
       if (!currentGroup.platforms.includes(platformName)) {
         currentGroup.platforms.push(platformName);
@@ -137,7 +139,7 @@ export function useInvestmentsOverview(token: string, onUnauthorized?: (message:
     }
 
     return [...grouped.values()].sort((left, right) => right.currentValue - left.currentValue);
-  }, [positions, instruments]);
+  }, [positions, instruments, dividends]);
 
   return {
     summary,

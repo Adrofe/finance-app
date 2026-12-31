@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FINANCE_EVENTS } from '../events/financeEvents';
 import axios from 'axios';
 import type {
+  Dividend,
   ExposureOverview,
   InvestmentOperation,
   InvestmentPosition,
@@ -17,7 +18,9 @@ import {
   fetchExposureOverview,
   fetchTaxSummary,
 } from '../services/investmentOperationsService';
+import { fetchDividends } from '../services/dividendsService';
 import { fetchPortfolioHistory } from '../services/investmentCatalogService';
+import { dividendsByYear } from '../utils/dividends';
 
 type InstrumentComposition = {
   instrumentId: number;
@@ -64,6 +67,7 @@ export function useInvestmentsDashboard(
   const [summary, setSummary] = useState<InvestmentSummary | null>(null);
   const [positions, setPositions] = useState<InvestmentPosition[]>([]);
   const [operations, setOperations] = useState<InvestmentOperation[]>([]);
+  const [dividends, setDividends] = useState<Dividend[]>([]);
   const [taxSummary, setTaxSummary] = useState<InvestmentTaxSummary | null>(null);
   const [exposureOverview, setExposureOverview] = useState<ExposureOverview | null>(null);
   const [portfolioHistory, setPortfolioHistory] = useState<PortfolioHistory | null>(null);
@@ -79,6 +83,7 @@ export function useInvestmentsDashboard(
       setSummary(null);
       setPositions([]);
       setOperations([]);
+      setDividends([]);
       setLoading(false);
       return;
     }
@@ -87,10 +92,11 @@ export function useInvestmentsDashboard(
     setError(null);
 
     try {
-      const [loadedSummary, loadedPositions, loadedOperations] = await Promise.all([
+      const [loadedSummary, loadedPositions, loadedOperations, loadedDividends] = await Promise.all([
         fetchInvestmentSummary(token),
         fetchInvestmentPositions(token),
         fetchOperations(token),
+        fetchDividends(token),
       ]);
 
       setSummary({
@@ -99,6 +105,7 @@ export function useInvestmentsDashboard(
       });
       setPositions(sortPositions(loadedPositions.filter((p) => (p.quantity ?? 0) > 0)));
       setOperations(loadedOperations);
+      setDividends(loadedDividends);
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 401) {
         onUnauthorized?.('Session expired or invalid token. Please login again.');
@@ -310,6 +317,7 @@ export function useInvestmentsDashboard(
     }, 0);
   }, [operations]);
 
+  const dividendSeries = useMemo(() => dividendsByYear(dividends), [dividends]);
   const unrealizedCurrent = summary?.totalPnl ?? 0;
   const bestInstrument = instrumentComposition[0] ?? null;
 
@@ -340,6 +348,7 @@ export function useInvestmentsDashboard(
     typeComposition,
     realizedSeries,
     realizedAllTime,
+    dividendSeries,
     unrealizedCurrent,
     bestInstrument,
     loading,
