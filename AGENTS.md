@@ -117,6 +117,8 @@ finance-app/
 - Each Spring Boot service validates JWT tokens as an OAuth2 Resource Server.
 - `KEYCLOAK_ISSUER_URI` and `KEYCLOAK_JWK_SET_URI` are required env vars per service.
 - Tests use `spring-security-test` with mocked principals; H2 for unit DB.
+- The frontend session ends after 30 minutes without use in any tab (`frontend/src/services/session.ts`). While it is open, tokens are renewed in the background at half life.
+- An axios interceptor puts the current token on every `/v1/api` request, so the `token` prop of the components does not change on renewal. Call the API through axios, not `fetch`.
 
 ---
 

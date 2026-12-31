@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 
-import { TOKEN_STORAGE_KEY } from '../config/env';
-import { handlePkceCallback, startPkceLogin, refreshAccessToken, revokeToken } from '../services/authService';
-import type { KeycloakErrorResponse, PkceCallbackResult } from '../types/auth';
+import { REFRESH_TOKEN_STORAGE_KEY, TOKEN_STORAGE_KEY } from '../config/env';
+import { endKeycloakSession, handlePkceCallback, startPkceLogin } from '../services/authService';
+import { clearSession, IDLE_WARNING_MS, idleTimeLeft, recordActivity, renewIfDue, storeTokens } from '../services/session';
+import type { KeycloakErrorResponse } from '../types/auth';
 
 export type UseAuthReturn = {
+  /** Token received at login. Requests are sent with the latest one, see services/session.ts. */
   accessToken: string;
   authLoading: boolean;
   authError: string;
@@ -13,146 +15,40 @@ export type UseAuthReturn = {
   logout: (reason?: string) => void;
   showSessionWarning: boolean;
   secondsLeft: number;
-  keepSession: () => Promise<void>;
+  keepSession: () => void;
 };
+
+const CHECK_MS = 1000;
+const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'];
 
 export function useAuth(): UseAuthReturn {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [accessToken, setAccessToken] = useState<string>(() => localStorage.getItem(TOKEN_STORAGE_KEY) || '');
-  const refreshTimeoutRef = useRef<number | null>(null);
-  const warningTimeoutRef = useRef<number | null>(null);
-  const countdownIntervalRef = useRef<number | null>(null);
-  const logoutTimeoutRef = useRef<number | null>(null);
+  /** Null while there is no warning on screen. */
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const loggingOut = useRef(false);
 
-  const [showSessionWarning, setShowSessionWarning] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState<number>(0);
+  const login = useCallback(async (): Promise<void> => {
+    setAuthError('');
+    setAuthLoading(true);
 
-  const REFRESH_KEY = 'finance_app_refresh_token';
+    await startPkceLogin();
+  }, []);
 
-  function parseJwtPayload(token: string | null) {
-    if (!token) return null;
-    try {
-      const parts = token.split('.');
-      if (parts.length < 2) return null;
-      const base64Url = parts[1];
-      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-      const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
-      const payload = JSON.parse(atob(padded));
-      return payload as any;
-    } catch (e) {
-      return null;
-    }
-  }
+  const logout = useCallback(async (reason?: string) => {
+    if (loggingOut.current) return;
+    loggingOut.current = true;
 
-  function clearRefreshTimer() {
-    if (refreshTimeoutRef.current) {
-      window.clearTimeout(refreshTimeoutRef.current);
-      refreshTimeoutRef.current = null;
-    }
-    if (warningTimeoutRef.current) {
-      window.clearTimeout(warningTimeoutRef.current);
-      warningTimeoutRef.current = null;
-    }
-    if (countdownIntervalRef.current) {
-      window.clearInterval(countdownIntervalRef.current);
-      countdownIntervalRef.current = null;
-    }
-    if (logoutTimeoutRef.current) {
-      window.clearTimeout(logoutTimeoutRef.current);
-      logoutTimeoutRef.current = null;
-    }
-  }
-
-  async function attemptRefreshOrLogout() {
-    const refreshToken = sessionStorage.getItem(REFRESH_KEY);
-    if (!refreshToken) {
-      // no refresh token -> force logout
-      logout('Session expired');
-      return;
-    }
-
-    try {
-      const tokenResp = await refreshAccessToken(refreshToken);
-      if (tokenResp && tokenResp.access_token) {
-        localStorage.setItem(TOKEN_STORAGE_KEY, tokenResp.access_token);
-        setAccessToken(tokenResp.access_token);
-        // hide warning and schedule next refresh
-        setShowSessionWarning(false);
-        setSecondsLeft(0);
-        if (countdownIntervalRef.current) {
-          window.clearInterval(countdownIntervalRef.current);
-          countdownIntervalRef.current = null;
-        }
-        scheduleRefresh(tokenResp.access_token);
-        return;
-      }
-      logout('Session expired');
-    } catch (err) {
-      logout('Session expired');
-    }
-  }
-
-  function scheduleRefresh(token: string | null) {
-    clearRefreshTimer();
-    const payload = parseJwtPayload(token);
-    if (!payload || !payload.exp) return;
-    const expiresAt = payload.exp * 1000;
-    const now = Date.now();
-    // show warning 60 seconds before expiry
-    const warningDelay = Math.max(0, expiresAt - now - 60 * 1000);
-
-    // schedule warning (user must click to keep session). If user does nothing, logout at expiry.
-    if (warningDelay <= 0) {
-      // show immediately
-      setShowSessionWarning(true);
-      const remain = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
-      setSecondsLeft(remain);
-      // start countdown
-      if (countdownIntervalRef.current) window.clearInterval(countdownIntervalRef.current);
-      countdownIntervalRef.current = window.setInterval(() => {
-        const s = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
-        setSecondsLeft(s);
-      }, 1000) as unknown as number;
-    } else {
-      warningTimeoutRef.current = window.setTimeout(() => {
-        setShowSessionWarning(true);
-        const remain = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
-        setSecondsLeft(remain);
-        if (countdownIntervalRef.current) window.clearInterval(countdownIntervalRef.current);
-        countdownIntervalRef.current = window.setInterval(() => {
-          const s = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
-          setSecondsLeft(s);
-        }, 1000) as unknown as number;
-      }, warningDelay) as unknown as number;
-    }
-
-    // schedule logout at exact expiry if user does nothing
-    if (logoutTimeoutRef.current) {
-      window.clearTimeout(logoutTimeoutRef.current);
-      logoutTimeoutRef.current = null;
-    }
-    const untilExpiry = Math.max(0, expiresAt - now);
-    logoutTimeoutRef.current = window.setTimeout(() => {
-      // if user didn't click keepSession, force logout
-      logout('Session expired');
-    }, untilExpiry) as unknown as number;
-  }
-
-  // user action to keep session (trigger refresh immediately)
-  const keepSession = useCallback(async () => {
-    setShowSessionWarning(false);
-    setSecondsLeft(0);
-    if (countdownIntervalRef.current) {
-      window.clearInterval(countdownIntervalRef.current);
-      countdownIntervalRef.current = null;
-    }
-    // cancel pending logout timeout while refreshing
-    if (logoutTimeoutRef.current) {
-      window.clearTimeout(logoutTimeoutRef.current);
-      logoutTimeoutRef.current = null;
-    }
-    await attemptRefreshOrLogout();
+    const refreshToken = localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
+    clearSession();
+    setSecondsLeft(null);
+    setAccessToken('');
+    setAuthLoading(true);
+    if (reason) setAuthError(reason);
+    if (refreshToken) await endKeycloakSession(refreshToken);
+    // Reload to clear any in-memory state
+    window.location.href = '/';
   }, []);
 
   useEffect(() => {
@@ -164,11 +60,7 @@ export function useAuth(): UseAuthReturn {
       try {
         const result = await handlePkceCallback();
 
-        if (!mounted) {
-          return;
-        }
-
-        if (!result.completed) {
+        if (!mounted || !result.completed) {
           return;
         }
 
@@ -178,14 +70,9 @@ export function useAuth(): UseAuthReturn {
         }
 
         if (result.accessToken) {
-          localStorage.setItem(TOKEN_STORAGE_KEY, result.accessToken);
+          storeTokens({ access_token: result.accessToken, refresh_token: result.refreshToken ?? undefined });
+          recordActivity(true);
           setAccessToken(result.accessToken);
-          // store refresh token if provided
-          if ((result as PkceCallbackResult).refreshToken) {
-            sessionStorage.setItem('finance_app_refresh_token', (result as PkceCallbackResult).refreshToken || '');
-          }
-          // schedule refresh
-          scheduleRefresh(result.accessToken);
         }
       } catch (err) {
         if (axios.isAxiosError<KeycloakErrorResponse>(err)) {
@@ -211,46 +98,56 @@ export function useAuth(): UseAuthReturn {
     };
   }, []);
 
-  const login = useCallback(async (): Promise<void> => {
-    setAuthError('');
-    setAuthLoading(true);
-
-    await startPkceLogin();
-  }, []);
-
-  const logout = useCallback((reason?: string) => {
-    (async () => {
-      clearRefreshTimer();
-      const refresh = sessionStorage.getItem('finance_app_refresh_token');
-      if (refresh) {
-        try {
-          await revokeToken(refresh);
-        } catch (e) {
-          // ignore
-        }
-      }
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-      sessionStorage.removeItem('finance_app_refresh_token');
-      setAccessToken('');
-      if (reason) {
-        setAuthError(reason);
-      }
-      // force reload to clear any in-memory state
-      try {
-        window.location.href = '/';
-      } catch (e) {
-        // noop
-      }
-    })();
-  }, []);
-
-  // schedule refresh if token exists on mount
   useEffect(() => {
-    if (accessToken) {
-      scheduleRefresh(accessToken);
-    }
-    return () => clearRefreshTimer();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!accessToken) return;
+
+    /** Returns whether the session is still in use, that is, neither ended nor being warned about. */
+    const checkIdle = (): boolean => {
+      const left = idleTimeLeft();
+      if (left <= 0) {
+        void logout('Session expired');
+        return false;
+      }
+      const isWarning = left <= IDLE_WARNING_MS;
+      setSecondsLeft(isWarning ? Math.ceil(left / 1000) : null);
+      return !isWarning;
+    };
+
+    const check = async () => {
+      if (loggingOut.current) return;
+      checkIdle();
+      if (loggingOut.current) return;
+      if (await renewIfDue() === 'ended') void logout('Session expired');
+    };
+
+    // Checking first matters when the computer wakes up: moving the mouse must not revive an expired session.
+    // Once the warning is on screen, only its button keeps the session.
+    const onActivity = () => {
+      if (!loggingOut.current && checkIdle()) recordActivity();
+    };
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === TOKEN_STORAGE_KEY && !event.newValue) {
+        // Logged out from another tab
+        loggingOut.current = true;
+        window.location.href = '/';
+      }
+    };
+
+    void check();
+    const timer = window.setInterval(() => void check(), CHECK_MS);
+    ACTIVITY_EVENTS.forEach(name => window.addEventListener(name, onActivity, { capture: true, passive: true }));
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.clearInterval(timer);
+      ACTIVITY_EVENTS.forEach(name => window.removeEventListener(name, onActivity, { capture: true }));
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [accessToken, logout]);
+
+  const keepSession = useCallback(() => {
+    recordActivity(true);
+    setSecondsLeft(null);
   }, []);
 
   return {
@@ -259,9 +156,8 @@ export function useAuth(): UseAuthReturn {
     authError,
     login,
     logout,
-    // session warning controls
-    showSessionWarning,
-    secondsLeft,
+    showSessionWarning: secondsLeft != null,
+    secondsLeft: secondsLeft ?? 0,
     keepSession
   };
 }

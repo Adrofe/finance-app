@@ -61,10 +61,10 @@ function App() {
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal" style={{ width: 420 }}>
             <div className="modal-header">
-              <h4>Tu sesión caduca pronto</h4>
+              <h4>¿Sigues ahí?</h4>
             </div>
             <div className="modal-body" style={{ display: 'block' }}>
-              <p>Tu sesión expira en <strong>{secondsLeft}</strong> segundos.</p>
+              <p>Llevas un rato sin usar la aplicación. Tu sesión se cerrará en <strong>{secondsLeft}</strong> segundos.</p>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                 <button className="btn secondary" type="button" onClick={() => logout('Sesión cerrada manualmente')}>Cerrar sesión</button>
                 <button className="btn primary" type="button" onClick={() => keepSession()}>Mantener sesión</button>
