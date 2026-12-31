@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
 /**
  * @param amount            net amount when {@code taxPaid}, gross otherwise; in the currency of the account
  * @param taxPaid           whether the tax has already been taken off {@code amount}
- * @param withholdingAmount tax withheld; when missing, 0 if {@code taxPaid} and the default rate otherwise
+ * @param withholdingAmount tax withheld; when missing, the default rate is applied; 0 means there was none
  */
 public record DividendRequest(
         @NotNull(message = "instrumentId is required") Long instrumentId,

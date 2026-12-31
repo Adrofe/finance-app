@@ -86,10 +86,11 @@ class DividendServiceTest {
 
     @Test
     void keepsTheAmountAsReceivedWhenTheTaxIsPaid() {
-        assertAmounts(service.create(request("81", true, null), TENANT, TOKEN), "81.00", "0.00", "81.00");
+        assertAmounts(service.create(request("81", true, "0"), TENANT, TOKEN), "81.00", "0.00", "81.00");
         verify(banking, never()).saveTax(any(), any(), any());
 
-        assertAmounts(service.create(request("81", true, "19"), TENANT, TOKEN), "100.00", "19.00", "81.00");
+        assertAmounts(service.create(request("10", true, null), TENANT, TOKEN), "12.35", "2.35", "10.00");
+        verify(banking).saveTax(TOKEN, TRANSACTION, new Tax(new BigDecimal("12.35"), new BigDecimal("2.35"), 1L, null));
     }
 
     @Test
@@ -120,6 +121,15 @@ class DividendServiceTest {
         assertThat(linked.taxPaid()).isTrue();
         verify(banking, never()).updateTransaction(any(), any(), any());
         verify(banking, never()).saveTax(any(), any(), any());
+    }
+
+    @Test
+    void recordsTheDefaultTaxWhenLinkingAnIncomeWithoutIt() {
+        when(banking.findTransaction(TOKEN, TRANSACTION)).thenReturn(Optional.of(bankTransaction("Abono Inditex")));
+        when(banking.findTax(TOKEN, TRANSACTION)).thenReturn(Optional.empty());
+
+        assertAmounts(service.link(new DividendLinkRequest(TRANSACTION, 7L, null), TENANT, TOKEN), "100.00", "19.00", "81.00");
+        verify(banking).saveTax(TOKEN, TRANSACTION, new Tax(new BigDecimal("100.00"), new BigDecimal("19.00"), 1L, null));
     }
 
     @Test
@@ -163,7 +173,7 @@ class DividendServiceTest {
         when(banking.findTransaction(TOKEN, TRANSACTION)).thenReturn(Optional.of(bankTransaction("Abono Inditex")));
         when(banking.findTax(TOKEN, TRANSACTION)).thenReturn(Optional.of(tax("100", "19")));
 
-        service.update(9L, new DividendRequest(8L, 3L, DATE, new BigDecimal("81"), true, null, null), TENANT, TOKEN);
+        service.update(9L, new DividendRequest(8L, 3L, DATE, new BigDecimal("81"), true, BigDecimal.ZERO, null), TENANT, TOKEN);
 
         verify(banking).updateTransaction(eq(TOKEN), eq(TRANSACTION), transaction.capture());
         assertThat(transaction.getValue()).containsEntry("description", "Abono Inditex");

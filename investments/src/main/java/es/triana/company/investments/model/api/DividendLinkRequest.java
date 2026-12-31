@@ -9,7 +9,8 @@ import jakarta.validation.constraints.NotNull;
 /**
  * Turns an income that already exists in banking into a dividend.
  *
- * @param withholdingAmount tax withheld; when missing, the one recorded in banking for the transaction, if any
+ * @param withholdingAmount tax withheld; when missing, the one recorded in banking for the transaction or,
+ *                          if there is none, the default rate; 0 means there was none
  */
 public record DividendLinkRequest(
         @NotNull(message = "transactionId is required") Long transactionId,

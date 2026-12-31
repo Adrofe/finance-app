@@ -99,7 +99,9 @@ public class DividendService {
         }
         BigDecimal withholding = request.withholdingAmount() != null
                 ? request.withholdingAmount()
-                : banking.findTax(token, request.transactionId()).map(Tax::taxAmount).orElse(BigDecimal.ZERO);
+                : banking.findTax(token, request.transactionId()).map(Tax::taxAmount)
+                        .filter(tax -> tax.signum() > 0)
+                        .orElseGet(() -> defaultWithholdingOfNet(net));
 
         LocalDateTime now = LocalDateTime.now();
         Dividend dividend = Dividend.builder()
@@ -160,7 +162,7 @@ public class DividendService {
         BigDecimal amount = request.amount();
         BigDecimal withholding = request.withholdingAmount();
         if (withholding == null) {
-            withholding = request.taxPaid() ? BigDecimal.ZERO : money(amount.multiply(DEFAULT_WITHHOLDING_RATE));
+            withholding = request.taxPaid() ? defaultWithholdingOfNet(amount) : money(amount.multiply(DEFAULT_WITHHOLDING_RATE));
         }
 
         dividend.setInstrumentId(request.instrumentId());
@@ -270,6 +272,12 @@ public class DividendService {
 
     private static LocalDate dateOf(Map<String, Object> transaction) {
         return LocalDate.parse(Objects.toString(transaction.get("bookingDate")).substring(0, 10));
+    }
+
+    /** Tax that was taken off to leave {@code net}. */
+    private static BigDecimal defaultWithholdingOfNet(BigDecimal net) {
+        return net.multiply(DEFAULT_WITHHOLDING_RATE)
+                .divide(BigDecimal.ONE.subtract(DEFAULT_WITHHOLDING_RATE), 2, RoundingMode.HALF_UP);
     }
 
     private static BigDecimal money(BigDecimal amount) {
