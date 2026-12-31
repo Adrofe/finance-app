@@ -6,14 +6,17 @@ import { CatalogService } from '../services/catalogService';
 import { createDividend, deleteDividend, fetchDividends, linkDividend, updateDividend } from '../services/dividendsService';
 import { fetchInstruments } from '../services/investmentCatalogService';
 import { fetchInvestmentPositions } from '../services/investmentOperationsService';
+import { updateTransaction } from '../services/transactionsService';
 import { isAccountActive, type Account } from '../types/account';
 import type { Transaction } from '../types/banking';
 import type { Dividend, InvestmentInstrument } from '../types/investments';
-import { bankingMismatch, linkableIncome, looksLikeDividend } from '../utils/dividends';
+import { bankingMismatch, dividendAmounts, linkableIncome, looksLikeDividend } from '../utils/dividends';
 import { errorMessage } from '../utils/errors';
+import { INTEREST_CATEGORY, INTEREST_TAX_TYPE, interestByAccount } from '../utils/interest';
 import { DividendLinker } from './DividendLinker';
 import { DividendModal } from './DividendModal';
 import { Icon } from './Icon';
+import { InterestSummary } from './InterestSummary';
 import './dividends.css';
 import './investment-operations.css';
 
@@ -30,8 +33,12 @@ type Catalogs = {
   heldInstrumentIds: Set<number>;
   accounts: Account[];
   dividendCategoryId?: number;
-  recordedTaxes: Map<number, number>;
+  interestCategoryId?: number;
 };
+
+/** Tax recorded in banking for each transaction. */
+const fetchTaxes = async (token: string) =>
+  new Map((await CatalogService.fetchTaxReport(token)).map(item => [item.transactionId, item.taxAmount]));
 
 const fmtMoney = (value: number, currency = 'EUR') => value.toLocaleString('es-ES', { style: 'currency', currency });
 
@@ -42,6 +49,7 @@ const MISMATCH_TEXT = {
 
 export function DividendsPanel({ token, transactions, transactionsLoading, transactionsError, onUnauthorized }: Props) {
   const [dividends, setDividends] = useState<Dividend[]>([]);
+  const [recordedTaxes, setRecordedTaxes] = useState<Map<number, number>>(new Map());
   const [catalogs, setCatalogs] = useState<Catalogs | null>(null);
   const [error, setError] = useState('');
   const [year, setYear] = useState('');
@@ -55,17 +63,18 @@ export function DividendsPanel({ token, transactions, transactionsLoading, trans
     let current = true;
     Promise.all([
       fetchDividends(token), fetchInstruments(token), fetchInvestmentPositions(token), fetchAccounts(token),
-      CatalogService.fetchCategories(token), CatalogService.fetchTaxReport(token),
+      CatalogService.fetchCategories(token), fetchTaxes(token),
     ])
       .then(([loadedDividends, instruments, positions, accounts, categories, taxes]) => {
         if (!current) return;
         setDividends(loadedDividends);
+        setRecordedTaxes(taxes);
         setCatalogs({
           instruments: [...instruments].sort((left, right) => left.name.localeCompare(right.name)),
           heldInstrumentIds: new Set(positions.filter(item => (item.quantity ?? 0) > 0).map(item => item.instrumentId)),
           accounts,
           dividendCategoryId: categories.find(item => item.code === 'INC.DIV')?.id,
-          recordedTaxes: new Map(taxes.map(item => [item.transactionId, item.taxAmount])),
+          interestCategoryId: categories.find(item => item.code === INTEREST_CATEGORY)?.id,
         });
       })
       .catch((err: unknown) => {
@@ -81,7 +90,9 @@ export function DividendsPanel({ token, transactions, transactionsLoading, trans
     dispatchFinanceEvent(FINANCE_EVENTS.TRANSACTIONS_UPDATED);
     dispatchFinanceEvent(FINANCE_EVENTS.INVESTMENTS_UPDATED);
     try {
-      setDividends(await fetchDividends(token));
+      const [loadedDividends, taxes] = await Promise.all([fetchDividends(token), fetchTaxes(token)]);
+      setDividends(loadedDividends);
+      setRecordedTaxes(taxes);
     } catch (err) {
       setError(errorMessage(err, 'El cambio se ha guardado, pero no se pudo recargar la lista.'));
     }
@@ -89,7 +100,9 @@ export function DividendsPanel({ token, transactions, transactionsLoading, trans
 
   const transactionsReady = !transactionsLoading && !transactionsError;
   const transactionsById = useMemo(() => new Map(transactions.map(item => [item.id, item])), [transactions]);
-  const income = useMemo(() => linkableIncome(transactions, dividends), [transactions, dividends]);
+  const interestCategoryId = catalogs?.interestCategoryId;
+  const income = useMemo(() => linkableIncome(transactions, dividends, interestCategoryId), [transactions, dividends, interestCategoryId]);
+  const interest = useMemo(() => interestByAccount(transactions, interestCategoryId, recordedTaxes), [transactions, interestCategoryId, recordedTaxes]);
   const accountNames = useMemo(() => new Map((catalogs?.accounts ?? []).map(item => [item.id, item.name])), [catalogs]);
   const dividendCategoryId = catalogs?.dividendCategoryId;
   const isDividend = useCallback((item: Transaction) => looksLikeDividend(item, dividendCategoryId), [dividendCategoryId]);
@@ -104,6 +117,52 @@ export function DividendsPanel({ token, transactions, transactionsLoading, trans
     const rate = item.netAmountEur / item.netAmount;
     return { net: sum.net + item.netAmountEur, tax: sum.tax + item.withholdingAmount * rate };
   }, { net: 0, tax: 0 });
+
+  /** The category goes last: it takes the income off the list, so until then it can be tried again. */
+  const markAsInterest = async (transaction: Transaction, withholding: number) => {
+    const id = transaction.id!;
+    const recorded = await CatalogService.getTransactionTax(token, id);
+    if (withholding > 0) {
+      const taxType = (await CatalogService.fetchTaxTypes(token)).find(item => item.code === INTEREST_TAX_TYPE);
+      if (!taxType) throw new Error(`Banking has no tax type ${INTEREST_TAX_TYPE}`);
+      await CatalogService.saveTransactionTax(token, id, {
+        grossAmount: dividendAmounts(transaction.amount ?? 0, true, withholding).gross,
+        taxAmount: withholding,
+        taxTypeId: taxType.id,
+        notes: recorded?.notes,
+      });
+    } else if (recorded) {
+      await CatalogService.deleteTransactionTax(token, id);
+    }
+    await updateTransaction(token, id, { ...transaction, categoryId: interestCategoryId });
+    await refresh();
+  };
+
+  // Dividends saved as already taxed but without the tax, unless their income was edited in banking
+  const withoutTax = visible.filter(item => item.taxPaid && item.withholdingAmount === 0
+    && !bankingMismatch(item, transactionsById.get(item.transactionId)));
+
+  const calculateTax = async (items: Dividend[]) => {
+    setBusy(true);
+    setError('');
+    try {
+      for (const item of items) {
+        await updateDividend(token, item.id, {
+          instrumentId: item.instrumentId,
+          accountId: item.accountId,
+          paymentDate: item.paymentDate,
+          amount: item.netAmount,
+          taxPaid: true,
+          notes: item.notes ?? undefined,
+        });
+      }
+    } catch (err) {
+      setError(errorMessage(err, 'No se pudo calcular la retención.'));
+    } finally {
+      await refresh();
+      setBusy(false);
+    }
+  };
 
   const remove = async (keepTransaction: boolean) => {
     if (!deleting) return;
@@ -144,8 +203,9 @@ export function DividendsPanel({ token, transactions, transactionsLoading, trans
           isDividend={isDividend}
           instruments={catalogs.instruments}
           accountNames={accountNames}
-          recordedTaxes={catalogs.recordedTaxes}
+          recordedTaxes={recordedTaxes}
           onLink={async draft => { await linkDividend(token, draft); await refresh(); }}
+          onInterest={interestCategoryId != null ? markAsInterest : undefined}
         />
       )}
 
@@ -164,6 +224,11 @@ export function DividendsPanel({ token, transactions, transactionsLoading, trans
             {payers.map(([id, symbol]) => <option key={id} value={id}>{symbol}</option>)}
           </select>
         </div>
+        {withoutTax.length > 1 && (
+          <button className="btn secondary div-tax-all" type="button" disabled={busy} onClick={() => void calculateTax(withoutTax)}>
+            {busy ? 'Calculando…' : `Calcular el 19 % en ${withoutTax.length} sin retención`}
+          </button>
+        )}
       </div>
 
       <div className="iot-container">
@@ -197,7 +262,11 @@ export function DividendsPanel({ token, transactions, transactionsLoading, trans
                   </td>
                   <td className="iot-td">{accountNames.get(item.accountId) ?? '—'}</td>
                   <td className="iot-td iot-td--right">{fmtMoney(item.grossAmount, item.currency)}</td>
-                  <td className="iot-td iot-td--right">{item.withholdingAmount > 0 ? fmtMoney(item.withholdingAmount, item.currency) : '—'}</td>
+                  <td className="iot-td iot-td--right">
+                    {withoutTax.includes(item) ? (
+                      <button className="iot-bank-link" type="button" disabled={busy} aria-label={`Calcular retención de ${item.instrumentSymbol}`} onClick={() => void calculateTax([item])}>Calcular 19 %</button>
+                    ) : item.withholdingAmount > 0 ? fmtMoney(item.withholdingAmount, item.currency) : '—'}
+                  </td>
                   <td className="iot-td iot-td--right">
                     <div className="iot-total-cell">
                       <strong>{fmtMoney(item.netAmount, item.currency)}</strong>
@@ -227,6 +296,8 @@ export function DividendsPanel({ token, transactions, transactionsLoading, trans
           </tbody>
         </table>
       </div>
+
+      {interestCategoryId != null && <InterestSummary interest={interest} accountNames={accountNames} />}
 
       {editing && (
         <DividendModal

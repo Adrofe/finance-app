@@ -26,7 +26,7 @@ export type DividendDraft = {
   /** Net amount when `taxPaid`, gross otherwise. */
   amount: number;
   taxPaid: boolean;
-  /** When missing, 0 if `taxPaid` and 19 % otherwise. */
+  /** When missing, 19 % of the gross amount; 0 means there was none. */
   withholdingAmount?: number;
   notes?: string;
 };

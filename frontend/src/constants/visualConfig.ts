@@ -166,6 +166,7 @@ export const CATEGORY_VISUALS: Record<string, { emoji: string; color: string }> 
   'INC.SAL':    { emoji: '💼', color: '#759877' },
   'INC.BON':    { emoji: '🎯', color: '#639465' },
   'INC.DIV':    { emoji: '📊', color: '#559158' },
+  'INC.INT':    { emoji: '🏦', color: '#4f9052' },
   'INC.RENT':   { emoji: '🏠', color: '#498e4a' },
   'INC.INVEST': { emoji: '📈', color: '#478849' },
   'INC.SELL':   { emoji: '🏷️', color: '#458146' },

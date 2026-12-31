@@ -6,6 +6,8 @@ import { fetchTransactionTemplates } from '../services/transactionTemplatesServi
 import { isAccountActive } from '../types/account';
 import { CatalogService, Account, Tag, Merchant, TransactionCategory, TransactionType } from '../services/catalogService';
 import { getCategoryVisual, getMerchantLogo, getInstitutionLogo, sortCategoryParents } from '../constants/visualConfig';
+import { dividendAmounts } from '../utils/dividends';
+import { INTEREST_CATEGORY, INTEREST_TAX_TYPE } from '../utils/interest';
 import { Icon } from './Icon';
 import './CreateTransactionModal.css';
 
@@ -115,6 +117,7 @@ export function CreateTransactionModal({
   const [taxTypeId, setTaxTypeId] = useState<number | undefined>();
   const [taxNotes, setTaxNotes] = useState('');
   const [taxTypes, setTaxTypes] = useState<TaxType[]>([]);
+  const [taxEdited, setTaxEdited] = useState(false);
   // Rounding state
   const [roundingEnabled, setRoundingEnabled] = useState(false);
   const [roundingAccountId, setRoundingAccountId] = useState<number | undefined>();
@@ -293,6 +296,7 @@ export function CreateTransactionModal({
     setSelectedTags(template.tagIds ?? []);
     setShowAdditional(Boolean(template.description || template.merchantId || template.tagIds?.length));
     setHasTax(false);
+    setTaxEdited(false);
     setRoundingEnabled(false);
     setRoundingAccountId(undefined);
     setMerchantDraft(null);
@@ -315,6 +319,19 @@ export function CreateTransactionModal({
     if (!categoryEdited.current) setCategoryId(merchant.categoryId ?? undefined);
     if (!descriptionEdited.current) setDescription(merchant.defaultDescription ?? '');
   }, [merchantId, merchants]);
+
+  // Interest gets its 19 % of tax filled in, unless the tax is changed by hand
+  const interestTaxTypeId = taxTypes.find(item => item.code === INTEREST_TAX_TYPE)?.id;
+  const isTaxedInterest = !templateEditor && !isTransfer && amountKind === 'income' && Number(amount) > 0
+    && categories.find(item => item.id === categoryId)?.code === INTEREST_CATEGORY && interestTaxTypeId != null;
+  useEffect(() => {
+    if (taxEdited) return;
+    const { gross, withholding } = dividendAmounts(Number(amount), true);
+    setHasTax(isTaxedInterest);
+    setTaxGross(isTaxedInterest ? String(gross) : '');
+    setTaxAmount(isTaxedInterest ? String(withholding) : '');
+    setTaxTypeId(isTaxedInterest ? interestTaxTypeId : undefined);
+  }, [taxEdited, isTaxedInterest, amount, interestTaxTypeId]);
 
   const filteredParents = parentCategories.filter(p => {
     if (!categorySearch.trim()) return true;
@@ -524,6 +541,7 @@ export function CreateTransactionModal({
   };
 
   const handleTaxFieldChange = (field: 'gross' | 'tax', value: string) => {
+    setTaxEdited(true);
     const net = parseFloat(amount);
     const gross = field === 'gross' ? parseFloat(value) : parseFloat(taxGross);
     const tax = field === 'tax' ? parseFloat(value) : parseFloat(taxAmount);
@@ -1044,7 +1062,7 @@ export function CreateTransactionModal({
                   <input
                     type="checkbox"
                     checked={hasTax}
-                    onChange={e => setHasTax(e.target.checked)}
+                    onChange={e => { setTaxEdited(true); setHasTax(e.target.checked); }}
                     className="tax-toggle-checkbox"
                   />
                   Tiene retención fiscal
@@ -1097,7 +1115,7 @@ export function CreateTransactionModal({
                           id="taxType"
                           className="form-input"
                           value={taxTypeId || ''}
-                          onChange={e => setTaxTypeId(Number(e.target.value) || undefined)}
+                          onChange={e => { setTaxEdited(true); setTaxTypeId(Number(e.target.value) || undefined); }}
                           required={hasTax}
                         >
                           <option value="">Seleccionar tipo...</option>

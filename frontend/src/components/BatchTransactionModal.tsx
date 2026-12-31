@@ -13,6 +13,8 @@ import { getInstitutionLogo, getCategoryVisual, getMerchantLogo, sortCategoryPar
 import type { TaxType, TransactionTemplate } from '../types/banking';
 import { fetchTransactionTemplates } from '../services/transactionTemplatesService';
 import { isAccountActive } from '../types/account';
+import { defaultWithholding } from '../utils/dividends';
+import { INTEREST_CATEGORY, INTEREST_TAX_TYPE } from '../utils/interest';
 import axios from 'axios';
 import { Icon } from './Icon';
 import './BatchTransactionModal.css';
@@ -21,11 +23,12 @@ import './BatchTransactionModal.css';
 
 type BatchMode = 'mass' | 'flex';
 
+/** In both rows, an undefined tax field is filled in automatically and '' means there is none. */
 type MassRow = {
   id: number;
   date: string;
   net: string;
-  tax: string;
+  tax?: string;
 };
 
 type FlexRow = {
@@ -36,8 +39,8 @@ type FlexRow = {
   merchantId: number | '';
   tagIds: number[];
   net: string;
-  taxTypeId: number | '';
-  tax: string;
+  taxTypeId?: number | '';
+  tax?: string;
 };
 
 type BatchTransactionModalProps = {
@@ -77,7 +80,7 @@ function fmtEur(n: number): string {
 }
 
 function makeBlankMassRow(date?: string): MassRow {
-  return { id: newRowId(), date: date ?? toDateStr(new Date()), net: '', tax: '' };
+  return { id: newRowId(), date: date ?? toDateStr(new Date()), net: '' };
 }
 
 function makeBlankFlexRow(date?: string): FlexRow {
@@ -89,8 +92,6 @@ function makeBlankFlexRow(date?: string): FlexRow {
     merchantId: '',
     tagIds: [],
     net: '',
-    taxTypeId: '',
-    tax: '',
   };
 }
 
@@ -142,7 +143,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
   // ── Mass-mode config
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId]   = useState<number | ''>('');
-  const [taxTypeId, setTaxTypeId]     = useState<number | ''>('');
+  const [chosenTaxTypeId, setChosenTaxTypeId] = useState<number | ''>();
 
   // ── Mass-mode dropdown states
   const [accountOpen, setAccountOpen]   = useState(false);
@@ -162,8 +163,8 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
   const [rangeTo, setRangeTo]     = useState('');
 
   // ── Rows
-  const [massRows, setMassRows] = useState<MassRow[]>([makeBlankMassRow()]);
-  const [flexRows, setFlexRows] = useState<FlexRow[]>([makeBlankFlexRow()]);
+  const [enteredMassRows, setMassRows] = useState<MassRow[]>([makeBlankMassRow()]);
+  const [enteredFlexRows, setFlexRows] = useState<FlexRow[]>([makeBlankFlexRow()]);
 
   // ── Flex mode per-row overlay states
   const [openCatRowId,   setOpenCatRowId]   = useState<number | null>(null);
@@ -245,6 +246,20 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
     if (c.parentId) (acc[c.parentId] ??= []).push(c);
     return acc;
   }, {});
+
+  // ── Interest: its tax type and 19 % are filled in unless they are changed by hand
+  const interestTaxTypeId = taxTypes.find(t => t.code === INTEREST_TAX_TYPE)?.id ?? '';
+  const isInterest = (id: number | '') => categories.find(c => c.id === id)?.code === INTEREST_CATEGORY;
+  const autoTaxType = (category: number | '') => (isInterest(category) ? interestTaxTypeId : '');
+  const autoTax = (net: string, category: number | '', taxType: number | '') =>
+    (isInterest(category) && taxType !== '' && parseNum(net) > 0 ? String(defaultWithholding(parseNum(net), true)) : '');
+
+  const taxTypeId = chosenTaxTypeId ?? autoTaxType(categoryId);
+  const massRows = enteredMassRows.map(row => ({ ...row, tax: row.tax ?? autoTax(row.net, categoryId, taxTypeId) }));
+  const flexRows = enteredFlexRows.map(row => {
+    const rowTaxTypeId = row.taxTypeId ?? autoTaxType(row.categoryId);
+    return { ...row, taxTypeId: rowTaxTypeId, tax: row.tax ?? autoTax(row.net, row.categoryId, rowTaxTypeId) };
+  });
 
   const catVisual = (cat?: TransactionCategory) => {
     if (!cat) return { emoji: '📂', color: '#9e9e9e' };
@@ -351,7 +366,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
       cur = addDays(cur, 1);
     }
     setMassRows(prev => {
-      const base = prev.length === 1 && prev[0].net === '' && prev[0].tax === '' ? [] : prev;
+      const base = prev.length === 1 && prev[0].net === '' && !prev[0].tax ? [] : prev;
       return [...base, ...newRows];
     });
   }, [rangeFrom, rangeTo]);
@@ -441,7 +456,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
 
       try {
         const typeId = getTypeId(net);
-        const flexRow = row as FlexRow;
+        const flexRow = row as typeof flexRows[number];
 
         const created = await createTransaction(accessToken, {
           sourceAccountId: accountId as number,
@@ -729,7 +744,7 @@ export function BatchTransactionModal({ accessToken, onClose }: BatchTransaction
                 <select
                   className="btm-select"
                   value={taxTypeId}
-                  onChange={e => setTaxTypeId(e.target.value === '' ? '' : Number(e.target.value))}
+                  onChange={e => setChosenTaxTypeId(e.target.value === '' ? '' : Number(e.target.value))}
                   disabled={saving}
                 >
                   <option value="">— Sin retención —</option>

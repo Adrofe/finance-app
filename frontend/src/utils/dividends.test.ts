@@ -14,11 +14,14 @@ const instruments = [
 
 describe('dividends', () => {
   it('rounds the 19 % to cents and works from the gross or the net amount', () => {
-    expect(defaultWithholding(12.35)).toBe(2.35);
-    expect(defaultWithholding(0.5)).toBe(0.1); // 0.095
-    expect(defaultWithholding(1.5)).toBe(0.29); // 0.285
-    expect(dividendAmounts(12.35, false, 2.35)).toEqual({ gross: 12.35, withholding: 2.35, net: 10 });
-    expect(dividendAmounts(81, true, 19)).toEqual({ gross: 100, withholding: 19, net: 81 });
+    expect(defaultWithholding(12.35, false)).toBe(2.35);
+    expect(defaultWithholding(0.5, false)).toBe(0.1); // 0.095
+    expect(defaultWithholding(1.5, false)).toBe(0.29); // 0.285
+    expect(defaultWithholding(81, true)).toBe(19);
+    expect(defaultWithholding(10, true)).toBe(2.35); // 2.3457
+    expect(dividendAmounts(100, false, 15)).toEqual({ gross: 100, withholding: 15, net: 85 });
+    expect(dividendAmounts(12.35, false)).toEqual({ gross: 12.35, withholding: 2.35, net: 10 });
+    expect(dividendAmounts(81, true)).toEqual({ gross: 100, withholding: 19, net: 81 });
   });
 
   it('totals per instrument and per year, with the years without dividends', () => {
@@ -33,6 +36,7 @@ describe('dividends', () => {
       { ...income, id: 501 }, { ...income, id: 502, amount: -5 }, { ...income, id: 503, destinationAccountId: 4 }, { ...income, id: 504, linkedTransactionId: 9 },
     ];
     expect(linkableIncome([income, ...others], [dividend({})]).map(item => item.id)).toEqual([501]);
+    expect(linkableIncome([{ ...income, categoryId: 41 }], [], 41)).toEqual([]);
     expect(looksLikeDividend({ ...income, description: 'Abono DIVIDENDO' })).toBe(true);
     expect(looksLikeDividend({ ...income, categoryId: 40 }, 40)).toBe(true);
     expect(looksLikeDividend(income)).toBe(false);

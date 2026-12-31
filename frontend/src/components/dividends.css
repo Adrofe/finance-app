@@ -7,6 +7,8 @@
 }
 .div-form-wide { grid-column: 1 / -1; }
 
+.div-amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
 .div-check {
   display: flex;
   align-items: center;
@@ -35,12 +37,20 @@
 .div-linker-tools .iot-input { width: 220px; }
 .div-link-select { min-width: 190px; }
 .div-link-tax { width: 104px; }
+.div-link-actions { display: flex; gap: 8px; }
+.div-link-actions .btn { white-space: nowrap; }
+
+.div-tax-all { align-self: flex-end; }
+
+.div-interest-total { font-weight: 600; }
+.div-interest-year { color: var(--muted); }
+.div-interest-year .iot-td:first-child { padding-left: 32px; }
 
 .div-mismatch { max-width: 260px; color: var(--warn); font-size: var(--fs-xs); }
 
 .div-delete-actions { flex-wrap: wrap; }
 
 @media (max-width: 560px) {
-  .div-form { grid-template-columns: 1fr; }
+  .div-form, .div-amounts { grid-template-columns: 1fr; }
   .div-linker-tools .iot-input { width: 100%; }
 }

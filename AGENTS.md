@@ -70,7 +70,7 @@ finance-app/
 - Fund/ETF exposure breakdown by COUNTRY, REGION, SECTOR, INDUSTRY, MARKET_REGIME.
 - Alias mapping for untranslated exposure bucket names (e.g. from Finect).
 - Price auto-refresh scheduler (cron; excludes FUND and ETF by default).
-- Dividends: each one owns an income transaction in banking (`transaction_id`). Creating, editing or deleting a dividend does the same to its transaction and its withholding; edits made in banking are not copied back, the UI only flags them.
+- Dividends: each one owns an income transaction in banking (`transaction_id`). Creating, editing or deleting a dividend does the same to its transaction and its withholding; edits made in banking are not copied back, the UI only flags them. Interest of savings accounts is not a dividend: it stays in banking with category `INC.INT` and tax type `INTEREST_TAX`. Its 19 % tax is recorded by the single and batch creation forms, the CSV import and the category change in the transactions table, which also removes it, if unchanged, when the category stops being interest.
 - Flyway schema: `investments`.
 - Calls out to: banking (`clients.banking.base-url`; transactions and taxes of the dividends).
 

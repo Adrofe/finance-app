@@ -188,6 +188,34 @@ describe('account activity', () => {
     await waitFor(() => expect(create).toHaveBeenCalledWith('test', expect.objectContaining({ amount: -12, categoryId: 2, merchantId: 3, tagIds: [4], description: 'Lunch' })));
   });
 
+  it('fills in the tax of interest until it is changed by hand', async () => {
+    mockCatalogs([activeAccount]);
+    vi.mocked(CatalogService.fetchCategories).mockResolvedValue([{ id: 2, name: 'Food', code: 'FOOD' }, { id: 3, name: 'Interest', code: 'INC.INT' }]);
+    vi.mocked(CatalogService.fetchTaxTypes).mockResolvedValue([{ id: 7, code: 'INTEREST_TAX', name: 'Retención intereses' }]);
+    vi.spyOn(transactionsService, 'createTransaction').mockResolvedValue({ id: 99 });
+    const saveTax = vi.spyOn(CatalogService, 'saveTransactionTax').mockResolvedValue({} as never);
+    render(<CreateTransactionModal accessToken="test" onClose={() => {}} onSuccess={() => {}} initialValues={{ sourceAccountId: 1 }} />);
+    const pick = (category: RegExp) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Categoría' }));
+      fireEvent.click(screen.getByRole('button', { name: category }));
+    };
+    const value = (label: RegExp) => (screen.getByLabelText(label) as HTMLInputElement).value;
+    const amount = await screen.findByLabelText(/Cantidad/);
+    fireEvent.change(amount, { target: { value: '81' } });
+    pick(/Interest/);
+    expect(screen.queryByLabelText(/Importe bruto/)).toBeNull(); // still an expense
+    fireEvent.click(screen.getByRole('button', { name: 'Ingreso' }));
+    expect([value(/Importe bruto/), value(/^Retención/), value(/Tipo de retención/)]).toEqual(['100', '19', '7']);
+    fireEvent.change(amount, { target: { value: '8.1' } });
+    expect([value(/Importe bruto/), value(/^Retención/)]).toEqual(['10', '1.9']);
+    pick(/Food/);
+    expect(screen.queryByLabelText(/Importe bruto/)).toBeNull();
+    pick(/Interest/);
+    fireEvent.change(screen.getByLabelText(/^Retención/), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear Transacción' }));
+    await waitFor(() => expect(saveTax).toHaveBeenCalledWith('test', 99, expect.objectContaining({ grossAmount: 9.1, taxAmount: 1, taxTypeId: 7 })));
+  });
+
   it('fills defaults for selected merchants and preserves fields edited by the user', async () => {
     mockCatalogs([activeAccount]);
     vi.mocked(CatalogService.fetchCategories).mockResolvedValue([{ id: 2, name: 'Food', code: 'FOOD' }, { id: 3, name: 'Travel', code: 'TRAVEL' }]);
@@ -353,6 +381,41 @@ describe('account activity', () => {
     fireEvent.click(screen.getByRole('button', { name: /Merchant/ }));
     fireEvent.click(screen.getByRole('button', { name: /Market/ }));
     await waitFor(() => expect(update).toHaveBeenCalledWith('test', 11, expect.objectContaining({ merchantId: 4, categoryId: 2, description: 'Existing note' })));
+  });
+
+  it('updates the tax when the category of a transaction becomes or stops being interest', async () => {
+    vi.spyOn(transactionsService, 'updateTransaction').mockResolvedValue({ id: 11 });
+    const taxType = { id: 7, code: 'INTEREST_TAX', name: 'Retención intereses' };
+    vi.spyOn(CatalogService, 'fetchTaxTypes').mockResolvedValue([taxType]);
+    const recorded = vi.spyOn(CatalogService, 'getTransactionTax').mockResolvedValue(null);
+    const saveTax = vi.spyOn(CatalogService, 'saveTransactionTax').mockResolvedValue({} as never);
+    const deleteTax = vi.spyOn(CatalogService, 'deleteTransactionTax').mockResolvedValue();
+    const onRefresh = vi.fn();
+    const change = async (from: number, to: string) => {
+      cleanup();
+      onRefresh.mockClear();
+      render(<table><tbody><TransactionEditableRow tx={{ id: 11, amount: 81, categoryId: from }} accessToken="test"
+        categories={[{ id: 2, name: 'Salary', code: 'INC.SAL' }, { id: 3, name: 'Interest', code: 'INC.INT' }]}
+        statuses={[]} types={[]} accounts={[]} tags={[]} merchants={[]}
+        categoryCodeMap={{ 2: 'INC.SAL', 3: 'INC.INT' }} categoryMap={{ 2: 'Salary', 3: 'Interest' }} statusMap={{}} typeMap={{}} accountDetailMap={{}} tagMap={{}}
+        selectMode={false} isSelected={false} onDelete={() => {}} onRefresh={onRefresh} onExitEdit={() => {}} /></tbody></table>);
+      fireEvent.click(screen.getByText(from === 2 ? 'Salary' : 'Interest'));
+      fireEvent.click(screen.getAllByText(to).pop()!);
+      await waitFor(() => expect(onRefresh).toHaveBeenCalled());
+    };
+
+    await change(2, 'Interest');
+    expect(saveTax).toHaveBeenCalledWith('test', 11, { grossAmount: 100, taxAmount: 19, taxTypeId: 7 });
+
+    recorded.mockResolvedValue({ id: 1, transactionId: 11, grossAmount: 100, taxAmount: 19, taxType });
+    await change(2, 'Interest');
+    expect(saveTax).toHaveBeenCalledTimes(1);
+    await change(3, 'Salary');
+    expect(deleteTax).toHaveBeenCalledWith('test', 11);
+
+    recorded.mockResolvedValue({ id: 1, transactionId: 11, grossAmount: 91, taxAmount: 10, taxType });
+    await change(3, 'Salary');
+    expect(deleteTax).toHaveBeenCalledTimes(1);
   });
 
   it('keeps transaction editing pickers inside a narrow viewport', () => {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Transaction } from '../types/banking';
 import type { DividendLinkDraft, InvestmentInstrument } from '../types/investments';
-import { suggestInstrument } from '../utils/dividends';
+import { defaultWithholding, suggestInstrument } from '../utils/dividends';
 import { errorMessage } from '../utils/errors';
 
 type Props = {
@@ -13,12 +13,14 @@ type Props = {
   /** Tax recorded in banking for each transaction. */
   recordedTaxes: Map<number, number>;
   onLink: (draft: DividendLinkDraft) => Promise<void>;
+  /** Missing while banking has no category for interest. */
+  onInterest?: (transaction: Transaction, withholding: number) => Promise<void>;
 };
 
 const MAX_ROWS = 50;
 
 /** Lists income already recorded in banking so that it can be turned into dividends. */
-export function DividendLinker({ income, isDividend, instruments, accountNames, recordedTaxes, onLink }: Props) {
+export function DividendLinker({ income, isDividend, instruments, accountNames, recordedTaxes, onLink, onInterest }: Props) {
   const [showAll, setShowAll] = useState(false);
   const [search, setSearch] = useState('');
 
@@ -32,7 +34,7 @@ export function DividendLinker({ income, isDividend, instruments, accountNames, 
       <div className="div-linker-header">
         <div className="sheet-header">
           <h3>Ingresos de Banking sin vincular</h3>
-          <span>Elige a qué instrumento pertenece cada uno. El importe del ingreso no cambia.</span>
+          <span>Vincula cada uno a su instrumento o márcalo como interés. El importe no cambia y la retención se anota en Banking (pon 0 si no hubo).</span>
         </div>
         <div className="div-linker-tools">
           <input className="iot-input" type="search" placeholder="Buscar por descripción" aria-label="Buscar ingresos" value={search} onChange={event => setSearch(event.target.value)} />
@@ -68,6 +70,7 @@ export function DividendLinker({ income, isDividend, instruments, accountNames, 
                   accountName={accountNames.get(item.sourceAccountId ?? -1) ?? '—'}
                   recordedTax={recordedTaxes.get(item.id!)}
                   onLink={onLink}
+                  onInterest={onInterest}
                 />
               ))}
             </tbody>
@@ -85,27 +88,27 @@ type RowProps = {
   accountName: string;
   recordedTax?: number;
   onLink: Props['onLink'];
+  onInterest: Props['onInterest'];
 };
 
-function LinkRow({ transaction, instruments, accountName, recordedTax, onLink }: RowProps) {
+function LinkRow({ transaction, instruments, accountName, recordedTax, onLink, onInterest }: RowProps) {
   const suggested = useMemo(() => suggestInstrument(transaction.description, instruments), [transaction.description, instruments]);
   const [chosen, setChosen] = useState<string>();
-  const [withholding, setWithholding] = useState(recordedTax != null ? String(recordedTax) : '');
+  const automaticWithholding = recordedTax || defaultWithholding(transaction.amount ?? 0, true);
+  const [withholding, setWithholding] = useState(String(automaticWithholding));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const instrumentId = chosen ?? (suggested ? String(suggested.id) : '');
 
-  const link = async () => {
+  const tax = withholding === '' ? automaticWithholding : Number(withholding);
+
+  const save = async (action: () => Promise<void>, failure: string) => {
     setSaving(true);
     setError('');
     try {
-      await onLink({
-        transactionId: transaction.id!,
-        instrumentId: Number(instrumentId),
-        withholdingAmount: withholding === '' ? undefined : Number(withholding),
-      });
+      await action();
     } catch (err) {
-      setError(errorMessage(err, 'No se pudo vincular.'));
+      setError(errorMessage(err, failure));
       setSaving(false);
     }
   };
@@ -126,10 +129,22 @@ function LinkRow({ transaction, instruments, accountName, recordedTax, onLink }:
         </select>
       </td>
       <td className="iot-td">
-        <input className="iot-input div-link-tax" type="number" min="0" step="0.01" placeholder="Opcional" aria-label={`Retención de ${transaction.description}`} value={withholding} onChange={event => setWithholding(event.target.value)} />
+        <input className="iot-input div-link-tax" type="number" min="0" step="0.01" placeholder="19 %" aria-label={`Retención de ${transaction.description}`} value={withholding} onChange={event => setWithholding(event.target.value)} />
       </td>
       <td className="iot-td">
-        <button className="btn secondary" type="button" disabled={!instrumentId || saving} onClick={() => void link()}>{saving ? 'Vinculando…' : 'Vincular'}</button>
+        <div className="div-link-actions">
+          <button
+            className="btn secondary"
+            type="button"
+            disabled={!instrumentId || saving}
+            onClick={() => void save(() => onLink({ transactionId: transaction.id!, instrumentId: Number(instrumentId), withholdingAmount: tax }), 'No se pudo vincular.')}
+          >
+            Vincular
+          </button>
+          {onInterest && (
+            <button className="btn secondary" type="button" disabled={saving} onClick={() => void save(() => onInterest(transaction, tax), 'No se pudo marcar como interés.')}>Es un interés</button>
+          )}
+        </div>
       </td>
     </tr>
   );

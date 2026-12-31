@@ -5,13 +5,14 @@ const DEFAULT_WITHHOLDING_PCT = 19;
 
 const toCents = (amount: number) => Math.round(amount * 100);
 
-/** Same rounding as the backend: half a cent goes up. */
-export const defaultWithholding = (gross: number) => Math.round(toCents(gross) * DEFAULT_WITHHOLDING_PCT / 100) / 100;
+/** Tax for a net or a gross amount. Same rounding as the backend: half a cent goes up. */
+export const defaultWithholding = (amount: number, isNet: boolean) =>
+  Math.round(toCents(amount) * DEFAULT_WITHHOLDING_PCT / (isNet ? 100 - DEFAULT_WITHHOLDING_PCT : 100)) / 100;
 
-/** `amount` is net when the tax is paid and gross otherwise. */
-export function dividendAmounts(amount: number, taxPaid: boolean, withholding: number) {
-  const other = (toCents(amount) + (taxPaid ? 1 : -1) * toCents(withholding)) / 100;
-  return taxPaid ? { gross: other, withholding, net: amount } : { gross: amount, withholding, net: other };
+/** The three amounts from the net or the gross one, with 19 % of tax unless another is given. */
+export function dividendAmounts(amount: number, isNet: boolean, withholding = defaultWithholding(amount, isNet)) {
+  const other = (toCents(amount) + (isNet ? 1 : -1) * toCents(withholding)) / 100;
+  return isNet ? { gross: other, withholding, net: amount } : { gross: amount, withholding, net: other };
 }
 
 /** Net dividends in EUR of each instrument. */
@@ -32,11 +33,12 @@ export function dividendsByYear(dividends: Dividend[]): { year: string; net: num
   }));
 }
 
-/** Income that can be linked to a dividend: not an expense, not a transfer and not linked yet. */
-export function linkableIncome(transactions: Transaction[], dividends: Dividend[]): Transaction[] {
+/** Income that can be linked to a dividend: not an expense, a transfer or interest, and not linked yet. */
+export function linkableIncome(transactions: Transaction[], dividends: Dividend[], interestCategoryId?: number): Transaction[] {
   const linked = new Set(dividends.map(item => item.transactionId));
   return transactions.filter(item => item.id != null && !linked.has(item.id) && (item.amount ?? 0) > 0
-    && item.destinationAccountId == null && item.linkedTransactionId == null);
+    && item.destinationAccountId == null && item.linkedTransactionId == null
+    && (interestCategoryId == null || item.categoryId !== interestCategoryId));
 }
 
 export const looksLikeDividend = (transaction: Transaction, dividendCategoryId?: number) =>

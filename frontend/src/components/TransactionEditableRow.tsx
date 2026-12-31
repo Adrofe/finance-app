@@ -12,6 +12,8 @@ import type {
 import { getCategoryVisual, getInstitutionLogo, getMerchantLogo } from '../constants/visualConfig';
 import { updateTransaction } from '../services/transactionsService';
 import { CatalogService } from '../services/catalogService';
+import { dividendAmounts } from '../utils/dividends';
+import { INTEREST_CATEGORY, INTEREST_TAX_TYPE } from '../utils/interest';
 import { Icon } from './Icon';
 import './TransactionEditableRow.css';
 
@@ -140,6 +142,23 @@ export function TransactionEditableRow({
 
   // ── Save ───────────────────────────────────────────────────────────────────
 
+  /** Records the default tax of what becomes interest, and removes it, if unchanged, when it stops being so. */
+  const updateInterestTax = useCallback(async (id: number, previous: Transaction, updated: Transaction) => {
+    const isInterest = (item: Transaction) => categoryCodeMap[item.categoryId ?? -1] === INTEREST_CATEGORY;
+    if (isInterest(previous) === isInterest(updated)) return;
+    const { gross, withholding } = dividendAmounts(updated.amount ?? 0, true);
+    const recorded = await CatalogService.getTransactionTax(accessToken, id);
+    if (!isInterest(updated)) {
+      if (recorded?.taxType.code === INTEREST_TAX_TYPE && recorded.taxAmount === withholding && !recorded.notes) {
+        await CatalogService.deleteTransactionTax(accessToken, id);
+      }
+    } else if (!recorded && withholding > 0 && updated.destinationAccountId == null && updated.linkedTransactionId == null) {
+      const taxType = (await CatalogService.fetchTaxTypes(accessToken)).find(item => item.code === INTEREST_TAX_TYPE);
+      if (!taxType) throw new Error(`Banking has no tax type ${INTEREST_TAX_TYPE}`);
+      await CatalogService.saveTransactionTax(accessToken, id, { grossAmount: gross, taxAmount: withholding, taxTypeId: taxType.id });
+    }
+  }, [accessToken, categoryCodeMap]);
+
   const save = useCallback(async (patch: Partial<Transaction>) => {
     if (!tx.id) return;
     setSaving(true);
@@ -148,6 +167,11 @@ export function TransactionEditableRow({
       const updated = { ...draft, ...patch };
       await updateTransaction(accessToken, tx.id, updated);
       setDraft(updated);
+      try {
+        await updateInterestTax(tx.id, draft, updated);
+      } catch {
+        setError('La categoría se ha guardado, pero no se pudo actualizar su retención.');
+      }
       onRefresh();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } }; message?: string };
@@ -155,7 +179,7 @@ export function TransactionEditableRow({
     } finally {
       setSaving(false);
     }
-  }, [accessToken, draft, tx.id, onRefresh]);
+  }, [accessToken, draft, tx.id, onRefresh, updateInterestTax]);
 
   // ── Text fields (date, description, amount) ────────────────────────────────
 

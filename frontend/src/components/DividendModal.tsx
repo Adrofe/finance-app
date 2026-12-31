@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { Account } from '../types/account';
 import type { Dividend, DividendDraft, InvestmentInstrument } from '../types/investments';
-import { defaultWithholding, dividendAmounts } from '../utils/dividends';
+import { dividendAmounts } from '../utils/dividends';
 import { errorMessage } from '../utils/errors';
 import { Icon } from './Icon';
 
@@ -21,31 +21,46 @@ const today = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
-/** Undefined while the withholding is the one that applies on its own. */
-const customWithholding = (dividend?: Dividend) => {
-  if (!dividend) return undefined;
-  const automatic = dividend.taxPaid ? 0 : defaultWithholding(dividend.grossAmount);
-  return dividend.withholdingAmount === automatic ? undefined : String(dividend.withholdingAmount);
-};
+const EMPTY_AMOUNTS = { gross: '', withholding: '', net: '' };
+
+const toText = ({ gross, withholding, net }: ReturnType<typeof dividendAmounts>) =>
+  ({ gross: String(gross), withholding: String(withholding), net: String(net) });
 
 export function DividendModal({ dividend, instruments, heldInstrumentIds, accounts, onSave, onClose }: Props) {
   const [instrumentId, setInstrumentId] = useState(dividend ? String(dividend.instrumentId) : '');
   const [accountId, setAccountId] = useState(dividend ? String(dividend.accountId) : '');
   const [paymentDate, setPaymentDate] = useState(dividend?.paymentDate ?? today());
-  const [amount, setAmount] = useState(dividend ? String(dividend.taxPaid ? dividend.netAmount : dividend.grossAmount) : '');
+  const [amounts, setAmounts] = useState(() => (dividend
+    ? toText({ gross: dividend.grossAmount, withholding: dividend.withholdingAmount, net: dividend.netAmount })
+    : EMPTY_AMOUNTS));
   const [taxPaid, setTaxPaid] = useState(dividend?.taxPaid ?? false);
-  const [withholding, setWithholding] = useState(() => customWithholding(dividend));
   const [notes, setNotes] = useState(dividend?.notes ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const account = accounts.find(item => String(item.id) === accountId);
-  const automaticWithholding = taxPaid || !Number(amount) ? '' : String(defaultWithholding(Number(amount)));
-  const amounts = dividendAmounts(Number(amount), taxPaid, Number(withholding ?? automaticWithholding));
+
+  // Changing the gross or the net amount works out the other two. The field being typed in keeps its text.
+  const changeAmount = (field: 'gross' | 'net', text: string) => {
+    const calculated = Number(text) > 0 ? toText(dividendAmounts(Number(text), field === 'net')) : EMPTY_AMOUNTS;
+    setAmounts({ ...calculated, [field]: text });
+  };
+
+  // Changing the tax keeps what is known for sure: the net amount if it is already paid, the gross one otherwise
+  const knownField = (paid: boolean) => (paid ? 'net' : 'gross');
+  const changeWithholding = (text: string) => {
+    const known = Number(amounts[knownField(taxPaid)]);
+    setAmounts({ ...(known > 0 ? toText(dividendAmounts(known, taxPaid, Number(text))) : amounts), withholding: text });
+  };
+
+  const changeTaxPaid = (paid: boolean) => {
+    setTaxPaid(paid);
+    if (!Number(amounts.withholding)) changeAmount(knownField(paid), amounts[knownField(paid)]);
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (amounts.net <= 0) {
+    if (Number(amounts.net) <= 0) {
       setError('La retención tiene que ser menor que el dividendo.');
       return;
     }
@@ -56,9 +71,9 @@ export function DividendModal({ dividend, instruments, heldInstrumentIds, accoun
         instrumentId: Number(instrumentId),
         accountId: Number(accountId),
         paymentDate,
-        amount: Number(amount),
+        amount: Number(amounts[knownField(taxPaid)]),
         taxPaid,
-        withholdingAmount: withholding ? Number(withholding) : undefined,
+        withholdingAmount: Number(amounts.withholding),
         notes: notes.trim() || undefined,
       });
     } catch (err) {
@@ -103,30 +118,36 @@ export function DividendModal({ dividend, instruments, heldInstrumentIds, accoun
             <input
               type="checkbox"
               checked={taxPaid}
-              onChange={event => { setTaxPaid(event.target.checked); setWithholding(undefined); }}
+              onChange={event => changeTaxPaid(event.target.checked)}
             />
             <span>
               Impuesto ya pagado
-              <small>{taxPaid ? 'El importe ya lleva la retención descontada.' : 'Se descontará un 19 % del importe.'}</small>
+              <small>{taxPaid ? 'Escribe en el neto lo que recibiste y se calcula el 19 % que ya te descontaron.' : 'Escribe el bruto y se descuenta el 19 %.'}</small>
             </span>
           </label>
 
-          <div className="modal-row">
-            <label htmlFor="div-amount">{taxPaid ? 'Importe neto recibido' : 'Importe bruto'}</label>
-            <input id="div-amount" className="iot-input" type="number" min="0.01" step="0.01" required value={amount} onChange={event => setAmount(event.target.value)} />
-          </div>
-          <div className="modal-row">
-            <label htmlFor="div-withholding">{taxPaid ? 'Retención aplicada (opcional)' : 'Retención'}</label>
-            <input
-              id="div-withholding"
-              className="iot-input"
-              type="number"
-              min="0"
-              step="0.01"
-              value={withholding ?? automaticWithholding}
-              onChange={event => setWithholding(event.target.value)}
-              onBlur={() => { if (withholding === '') setWithholding(undefined); }}
-            />
+          <div className="div-amounts div-form-wide">
+            <div className="modal-row">
+              <label htmlFor="div-gross">Bruto</label>
+              <input id="div-gross" className="iot-input" type="number" min="0.01" step="0.01" required value={amounts.gross} onChange={event => changeAmount('gross', event.target.value)} />
+            </div>
+            <div className="modal-row">
+              <label htmlFor="div-withholding">Retención</label>
+              <input
+                id="div-withholding"
+                className="iot-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={amounts.withholding}
+                onChange={event => changeWithholding(event.target.value)}
+                onBlur={() => { if (amounts.withholding === '') changeAmount(knownField(taxPaid), amounts[knownField(taxPaid)]); }}
+              />
+            </div>
+            <div className="modal-row">
+              <label htmlFor="div-net">Neto recibido</label>
+              <input id="div-net" className="iot-input" type="number" step="0.01" required value={amounts.net} onChange={event => changeAmount('net', event.target.value)} />
+            </div>
           </div>
 
           <div className="modal-row div-form-wide">
@@ -134,10 +155,10 @@ export function DividendModal({ dividend, instruments, heldInstrumentIds, accoun
             <input id="div-notes" className="iot-input" type="text" maxLength={500} value={notes} onChange={event => setNotes(event.target.value)} />
           </div>
 
-          {account && Number(amount) > 0 && (
+          {account && Number(amounts.net) > 0 && (
             <p className="div-preview div-form-wide">
-              Ingreso en {account.name}: <strong>{fmtMoney(amounts.net, account.currency)}</strong>
-              {amounts.withholding > 0 && <span>{fmtMoney(amounts.gross, account.currency)} brutos − {fmtMoney(amounts.withholding, account.currency)} de retención</span>}
+              Ingreso en {account.name}: <strong>{fmtMoney(Number(amounts.net), account.currency)}</strong>
+              {Number(amounts.withholding) > 0 && <span>Se anotan {fmtMoney(Number(amounts.withholding), account.currency)} en Retenciones de Banking</span>}
             </p>
           )}
           {error && <p className="modal-error div-form-wide" role="alert">{error}</p>}
