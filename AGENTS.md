@@ -41,7 +41,7 @@ finance-app/
 | DB migrations | Flyway |
 | Database | PostgreSQL 18 (container `finance-db`, host port 5433) |
 | Auth | Keycloak (OAuth2 / OIDC); each backend is a Resource Server |
-| Messaging | RabbitMQ (planned/partial) |
+| Messaging | RabbitMQ (planned; no service uses it, so the startup scripts do not start it) |
 | Frontend | React 18, TypeScript, Vite |
 | Containerization | Docker + Docker Compose |
 | Testing | JUnit 5, Mockito, Testcontainers, H2 (unit tests only) |
@@ -151,7 +151,6 @@ Root `.env` contains only frontend/compose-level variables (`VITE_*`, `FRONTEND_
 # Start only infrastructure
 cd infra/db && docker-compose up -d
 cd infra/keycloak && docker-compose up -d
-cd infra/rabbitmq && docker-compose up -d
 
 # Start only app services
 docker compose -f docker-compose.yml -f docker-compose.local.yml up --build -d
@@ -193,6 +192,7 @@ Restore safety: the restore script checks for active `banking`, `investments`, `
 
 ## Known issues / gotchas
 
+- The production server has 4 GB of RAM: memory limits are `JAVA_OPTS` in `docker-compose.yml` for the backends, and `JAVA_OPTS_KC_HEAP` and `mem_limit` in `infra/keycloak/docker-compose.yml`. Without them Keycloak was killed for lack of memory.
 - Root Maven wrapper (`mvnw`) is incomplete (missing `.mvn/wrapper/maven-wrapper.properties`). Use system Maven or build via IDE.
 - `pg_dumpall` restore always emits `ERROR: current user cannot be dropped` and `ERROR: role "postgres" already exists` — these are expected and harmless.
 - Wealth service uses `flyway.validate-on-migrate=false` to avoid issues with evolving schemas.

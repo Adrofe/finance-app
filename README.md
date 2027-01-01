@@ -8,11 +8,11 @@ finance-app is a modular personal finance application built with Java Spring Boo
 
 ### Main Features Developed
 
-- Modular orchestration with Docker Compose for all services (banking, database, Keycloak, RabbitMQ)
+- Modular orchestration with Docker Compose for all services (banking, database, Keycloak)
 - Spring Boot backend (Java 21, Spring Boot 4.x)
 - Database migrations managed with Flyway
 - Secure authentication with Keycloak
-- Messaging integration with RabbitMQ
+- RabbitMQ configuration for future messaging (not started, because no service uses it yet)
 - Environment variable management via .env files
 - Automated test configuration with H2 in-memory database
 
@@ -64,13 +64,13 @@ Existing lines keep their former plan-level behavior until a line period is expl
 
     - Creates the Docker network if it does not exist
     - Stops and removes previous containers
-    - Starts the database, Keycloak, and RabbitMQ services
+    - Starts the database and Keycloak
     - Builds and starts the banking backend
 
 5. **Verify that everything is working:**
 
     - The Postgres database will be available on the configured port (see infra/db/.env)
-    - Keycloak and RabbitMQ will be accessible according to their respective docker-compose files
+    - Keycloak will be accessible according to its docker-compose file
     - The banking backend will be available on the port configured in its .env
 
 ### Start app services only (local)
@@ -122,7 +122,7 @@ VITE_KEYCLOAK_CLIENT_ID=finance-client
 
 ### 3. Start infrastructure and app
 
-Start infra first (db, keycloak, rabbitmq), then app with production overlay:
+Start infra first (db, keycloak), then app with production overlay:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build

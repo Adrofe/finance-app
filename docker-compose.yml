@@ -1,3 +1,9 @@
+# The server has 4 GB for everything. If a heap fills up, the JVM exits and Docker starts it again.
+x-java-service: &java-service
+  restart: unless-stopped
+  environment:
+    JAVA_OPTS: -Xms64m -Xmx256m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError
+
 services:
   gateway:
     build:
@@ -15,6 +21,7 @@ services:
       - finance-net
 
   banking:
+    <<: *java-service
     build:
       context: .
       dockerfile: banking/Dockerfile
@@ -26,6 +33,7 @@ services:
       - finance-net
 
   investments:
+    <<: *java-service
     build:
       context: .
       dockerfile: investments/Dockerfile
@@ -37,6 +45,7 @@ services:
       - finance-net
 
   wealth:
+    <<: *java-service
     build:
       context: .
       dockerfile: wealth/Dockerfile
@@ -48,6 +57,7 @@ services:
       - finance-net
 
   budget:
+    <<: *java-service
     build:
       context: .
       dockerfile: budget/Dockerfile
@@ -61,6 +71,7 @@ services:
       - finance-net
 
   frontend:
+    restart: unless-stopped
     build:
       context: ./frontend
       dockerfile: Dockerfile

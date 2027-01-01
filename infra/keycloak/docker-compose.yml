@@ -4,7 +4,12 @@ services:
     image: quay.io/keycloak/keycloak:24.0.0
     container_name: keycloak
     command: start-dev
+    restart: unless-stopped
+    # Above JAVA_OPTS_KC_HEAP, because the JVM needs memory besides the heap
+    mem_limit: 896m
     environment:
+      # By default the heap can take 70 % of the memory of the server
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=20
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       KC_PROXY_HEADERS: xforwarded
