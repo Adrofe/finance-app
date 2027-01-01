@@ -97,7 +97,6 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
     addSector, editSector, removeSector,
     addIndustry, editIndustry, removeIndustry,
     addMarketRegime, editMarketRegime, removeMarketRegime,
-    mapCountryExposureAlias,
     mapRegionExposureAlias,
     exposuresByInstrument,
     loadInstrumentExposures,
@@ -134,11 +133,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
   const [sortKey, setSortKey]                   = useState<SortColKey>('name');
   const [sortDir, setSortDir]                   = useState<'asc' | 'desc'>('asc');
   const [regionSuggestions, setRegionSuggestions] = useState<ExposureSuggestion[]>([]);
-  const [countrySuggestions, setCountrySuggestions] = useState<ExposureSuggestion[]>([]);
-  const [marketRegimeSuggestions, setMarketRegimeSuggestions] = useState<ExposureSuggestion[]>([]);
   const [regionSuggestionTargets, setRegionSuggestionTargets] = useState<Record<string, string>>({});
-  const [countrySuggestionTargets, setCountrySuggestionTargets] = useState<Record<string, string>>({});
-  const [suggestionCreateKind, setSuggestionCreateKind] = useState<Record<string, 'regions' | 'countries' | 'marketRegimes'>>({});
   const [mappingSuggestionKey, setMappingSuggestionKey] = useState<string | null>(null);
 
   // ── instrument form ───────────────────────────────────────────────────────
@@ -269,31 +264,19 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
     setShowForm(true);
   };
 
-  const openClassificationCreate = (kind: 'regions' | 'countries' | 'marketRegimes', presetName?: string) => {
+  const openRegionCreate = (presetName: string) => {
     setSection('classifications');
-    setClassificationKind(kind);
+    setClassificationKind('regions');
     setShowManualPrice(false);
     setShowExposureModal(false);
     setManualError(null);
     setEditingId(null);
     setFormError(null);
     setClassForm({
-      code: presetName ? presetName.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') : '',
-      name: presetName ?? '',
+      code: presetName.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, ''),
+      name: presetName,
     });
     setShowForm(true);
-  };
-
-  const openRegionCreate = (presetName?: string) => {
-    openClassificationCreate('regions', presetName);
-  };
-
-  const openCountryCreate = (presetName?: string) => {
-    openClassificationCreate('countries', presetName);
-  };
-
-  const openMarketRegimeCreate = (presetName?: string) => {
-    openClassificationCreate('marketRegimes', presetName);
   };
 
   const openEdit = async (item: InvestmentInstrument | InvestmentPlatform | CatalogOption) => {
@@ -665,26 +648,15 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
     try {
       const result = await refreshExposures();
       setRegionSuggestions(result.suggestedRegions ?? []);
-      setCountrySuggestions(result.suggestedCountries ?? []);
-      setMarketRegimeSuggestions(result.suggestedMarketRegimes ?? []);
       setRegionSuggestionTargets({});
-      setCountrySuggestionTargets({});
-      const createKinds: Record<string, 'regions' | 'countries' | 'marketRegimes'> = {};
-      (result.suggestedRegions ?? []).forEach(item => {
-        createKinds[item.name] = 'regions';
-      });
-      (result.suggestedCountries ?? []).forEach(item => {
-        createKinds[item.name] = createKinds[item.name] ?? 'countries';
-      });
-      (result.suggestedMarketRegimes ?? []).forEach(item => {
-        createKinds[item.name] = 'marketRegimes';
-      });
-      setSuggestionCreateKind(createKinds);
       setRefreshMessage(
         result.updatedInstruments > 0
           ? `Compound exposures refreshed for ${result.updatedInstruments} instruments and ${result.updatedExposures} rows.`
           : 'Refresh finished. No compound exposures were updated.'
       );
+      if (result.unknownSectors?.length) {
+        setRefreshMessage(`Exposición actualizada, pero Finect usa sectores que la aplicación no conoce: ${result.unknownSectors.map(item => item.name).join(', ')}. Saldrán como «Sin clasificar».`);
+      }
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } }; message?: string };
       setRefreshMessage(e?.response?.data?.message || e?.message || 'Error refreshing compound exposures');
@@ -704,30 +676,6 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
       await mapRegionExposureAlias(sourceName, Number(selectedTarget));
       setRegionSuggestions(prev => prev.filter(item => item.name !== sourceName));
       setRegionSuggestionTargets(prev => {
-        const next = { ...prev };
-        delete next[sourceName];
-        return next;
-      });
-      setRefreshMessage(`Alias guardado: "${sourceName}" se asociará automáticamente en próximos refresh.`);
-    } catch (err: unknown) {
-      const eRes = err as { response?: { data?: { message?: string } }; message?: string };
-      setRefreshMessage(eRes?.response?.data?.message || eRes?.message || `No se pudo guardar el alias para "${sourceName}".`);
-    } finally {
-      setMappingSuggestionKey(null);
-    }
-  };
-
-  const applyCountrySuggestionMapping = async (sourceName: string) => {
-    const selectedTarget = countrySuggestionTargets[sourceName];
-    if (!selectedTarget) {
-      setRefreshMessage(`Selecciona un país destino para "${sourceName}".`);
-      return;
-    }
-    setMappingSuggestionKey(`COUNTRY:${sourceName}`);
-    try {
-      await mapCountryExposureAlias(sourceName, Number(selectedTarget));
-      setCountrySuggestions(prev => prev.filter(item => item.name !== sourceName));
-      setCountrySuggestionTargets(prev => {
         const next = { ...prev };
         delete next[sourceName];
         return next;
@@ -1012,26 +960,10 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                   >
                     {mappingSuggestionKey === `REGION:${item.name}` ? 'Guardando…' : 'Asociar'}
                   </button>
-                  <select
-                    className="ict-select"
-                    value={suggestionCreateKind[item.name] ?? 'regions'}
-                    onChange={(e) => setSuggestionCreateKind(prev => ({
-                      ...prev,
-                      [item.name]: e.target.value as 'regions' | 'countries' | 'marketRegimes',
-                    }))}
-                  >
-                    <option value="regions">Crear como región</option>
-                    <option value="countries">Crear como país</option>
-                    <option value="marketRegimes">Crear como market regime</option>
-                  </select>
                   <button
                     type="button"
                     className="ict-btn-mini"
-                    onClick={() => (suggestionCreateKind[item.name] === 'countries'
-                      ? openCountryCreate(item.name)
-                      : suggestionCreateKind[item.name] === 'marketRegimes'
-                        ? openMarketRegimeCreate(item.name)
-                        : openRegionCreate(item.name))}
+                    onClick={() => openRegionCreate(item.name)}
                   >
                     Crear
                   </button>
@@ -1040,88 +972,6 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
             </ul>
           </div>
           <button type="button" onClick={() => setRegionSuggestions([])}>Cerrar</button>
-        </div>
-      )}
-
-      {countrySuggestions.length > 0 && (
-        <div className="ict-toast-warning" role="status">
-          <div className="ict-toast-warning__content">
-            <strong>Países detectados sin catálogo</strong>
-            <p>Asócialos a un país existente para guardar el alias y evitar nuevas incidencias.</p>
-            <ul className="ict-suggestion-list">
-              {countrySuggestions.map(item => (
-                <li key={item.name} className="ict-suggestion-row">
-                  <span>{item.name}{item.occurrences > 1 ? ` (${item.occurrences})` : ''}</span>
-                  <select
-                    className="ict-select"
-                    value={countrySuggestionTargets[item.name] ?? ''}
-                    onChange={(e) => setCountrySuggestionTargets(prev => ({ ...prev, [item.name]: e.target.value }))}
-                  >
-                    <option value="">Asociar a país...</option>
-                    {countries.map(country => (
-                      <option key={country.id} value={country.id}>{country.name}</option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className="ict-btn-mini"
-                    onClick={() => applyCountrySuggestionMapping(item.name)}
-                    disabled={mappingSuggestionKey === `COUNTRY:${item.name}`}
-                  >
-                    {mappingSuggestionKey === `COUNTRY:${item.name}` ? 'Guardando…' : 'Asociar'}
-                  </button>
-                  <select
-                    className="ict-select"
-                    value={suggestionCreateKind[item.name] ?? 'countries'}
-                    onChange={(e) => setSuggestionCreateKind(prev => ({
-                      ...prev,
-                      [item.name]: e.target.value as 'regions' | 'countries' | 'marketRegimes',
-                    }))}
-                  >
-                    <option value="countries">Crear como país</option>
-                    <option value="regions">Crear como región</option>
-                    <option value="marketRegimes">Crear como market regime</option>
-                  </select>
-                  <button
-                    type="button"
-                    className="ict-btn-mini"
-                    onClick={() => (suggestionCreateKind[item.name] === 'regions'
-                      ? openRegionCreate(item.name)
-                      : suggestionCreateKind[item.name] === 'marketRegimes'
-                        ? openMarketRegimeCreate(item.name)
-                        : openCountryCreate(item.name))}
-                  >
-                    Crear
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <button type="button" onClick={() => setCountrySuggestions([])}>Cerrar</button>
-        </div>
-      )}
-
-      {marketRegimeSuggestions.length > 0 && (
-        <div className="ict-toast-warning" role="status">
-          <div className="ict-toast-warning__content">
-            <strong>Market regimes detectados sin catálogo</strong>
-            <p>Puedes crearlos directamente para que queden disponibles en la dimensión MARKET_REGIME.</p>
-            <ul className="ict-suggestion-list">
-              {marketRegimeSuggestions.map(item => (
-                <li key={item.name} className="ict-suggestion-row">
-                  <span>{item.name}{item.occurrences > 1 ? ` (${item.occurrences})` : ''}</span>
-                  <button
-                    type="button"
-                    className="ict-btn-mini"
-                    onClick={() => openMarketRegimeCreate(item.name)}
-                  >
-                    Crear
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <button type="button" onClick={() => setMarketRegimeSuggestions([])}>Cerrar</button>
         </div>
       )}
 

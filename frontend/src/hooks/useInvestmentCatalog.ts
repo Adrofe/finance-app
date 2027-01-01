@@ -14,7 +14,6 @@ import {
   createRegionCatalogOption,
   updateRegionCatalogOption,
   deleteRegionCatalogOption,
-  upsertCountryExposureAlias,
   upsertRegionExposureAlias,
   createSectorCatalogOption,
   updateSectorCatalogOption,
@@ -310,18 +309,6 @@ export function useInvestmentCatalog(token: string, onUnauthorized?: (message: s
     await reloadClassificationCatalogs();
   }, [token, reloadClassificationCatalogs]);
 
-  const mapCountryExposureAlias = useCallback(async (sourceName: string, countryId: number) => {
-    try {
-      setError(null);
-      await upsertCountryExposureAlias(token, sourceName, countryId);
-    } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.status === 401) {
-        onUnauthorized?.('Session expired or invalid token. Please login again.');
-      }
-      throw err;
-    }
-  }, [token, onUnauthorized]);
-
   const mapRegionExposureAlias = useCallback(async (sourceName: string, regionId: number) => {
     try {
       setError(null);
@@ -353,7 +340,6 @@ export function useInvestmentCatalog(token: string, onUnauthorized?: (message: s
     addSector, editSector, removeSector,
     addIndustry, editIndustry, removeIndustry,
     addMarketRegime, editMarketRegime, removeMarketRegime,
-    mapCountryExposureAlias,
     mapRegionExposureAlias,
   };
 }

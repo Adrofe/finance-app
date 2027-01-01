@@ -1,129 +1,62 @@
 package es.triana.company.investments.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
-import java.lang.reflect.Method;
-import java.math.BigDecimal;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
+import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.triana.company.investments.model.api.InvestmentInstrumentExposureDTO;
 import es.triana.company.investments.model.db.InvestmentInstrumentExposure.Dimension;
 
 class FinectExposureClientTest {
 
+    private final FinectExposureClient client = new FinectExposureClient();
+
     @Test
-    void parseExposures_readsBreakdownFromInitialState() throws Exception {
-        FinectExposureClient client = new FinectExposureClient();
-        String initialStateJson = """
-                {
-                  "fund": {
-                    "fund": {
-                      "model": {
-                        "breakdown": [
-                          {
-                            "type": "regional-exposure",
-                            "items": [
-                              { "drawer": "Asia Emergente", "values": { "long": 94.13436126708984, "short": 0 } },
-                              { "drawer": "Estados Unidos", "values": { "long": 1.5659199953079224, "short": 0 } }
-                            ]
-                          },
-                          {
-                            "type": "stock-sector",
-                            "items": [
-                              { "drawer": "Financial Services", "values": { "long": 34.46862030029297, "short": 0 } },
-                              { "drawer": "Technology", "values": { "long": 5.392730236053467, "short": 0 } }
-                            ]
-                          },
-                          {
-                            "type": "stock-industry",
-                            "items": [
-                              { "drawer": "Semiconductors", "values": { "long": 8.25, "short": 0 } }
-                            ]
-                          }
-                        ]
-                      }
-                    }
-                  }
-                }
-                """;
-        String html = "<html><body><script>window.INITIAL_STATE=\""
-                + URLEncoder.encode(initialStateJson, StandardCharsets.UTF_8)
-                + "\";</script></body></html>";
+    void readsNetWeightsOfRegionsAndSectorsAndNothingElse() throws Exception {
+        String html = page("""
+                {"fund": {"fund": {"model": {"name": "Fondo \\"mixto\\"; con comillas", "breakdown": [
+                  {"type": "asset-allocation", "items": [{"drawer": "Stock", "values": {"long": 65.98, "short": 16.69}}]},
+                  {"type": "regional-exposure", "items": [
+                    {"drawer": "Estados Unidos", "values": {"long": 44.65, "short": 12.48}},
+                    {"drawer": "África", "values": {"long": 0.1, "short": 0.3}},
+                    {"drawer": "Canadá", "values": {"long": 0, "short": 0}}]},
+                  {"type": "stock-sector", "items": [{"drawer": "Technology", "values": {"long": 17.36, "short": 4.46}}]}
+                ]}}}}
+                """);
 
-        Method parseExposures = FinectExposureClient.class.getDeclaredMethod("parseExposures", String.class);
-        parseExposures.setAccessible(true);
-
-        @SuppressWarnings("unchecked")
-        List<InvestmentInstrumentExposureDTO> exposures =
-                (List<InvestmentInstrumentExposureDTO>) parseExposures.invoke(client, html);
-
-        assertThat(exposures).hasSize(5);
-        assertThat(exposures)
-                .anySatisfy(exposure -> {
-                    assertThat(exposure.getDimension()).isEqualTo(Dimension.REGION);
-                    assertThat(exposure.getBucketName()).isEqualTo("Asia Emergente");
-                    assertThat(exposure.getWeightPct()).isEqualByComparingTo(new BigDecimal("94.13436126708984"));
-                })
-                .anySatisfy(exposure -> {
-                    assertThat(exposure.getDimension()).isEqualTo(Dimension.SECTOR);
-                    assertThat(exposure.getBucketName()).isEqualTo("Financial Services");
-                    assertThat(exposure.getWeightPct()).isEqualByComparingTo(new BigDecimal("34.46862030029297"));
-                })
-                .anySatisfy(exposure -> {
-                    assertThat(exposure.getDimension()).isEqualTo(Dimension.INDUSTRY);
-                    assertThat(exposure.getBucketName()).isEqualTo("Semiconductors");
-                    assertThat(exposure.getWeightPct()).isEqualByComparingTo(new BigDecimal("8.25"));
-                });
+        assertThat(client.parseExposures(html))
+                .extracting(InvestmentInstrumentExposureDTO::getDimension, InvestmentInstrumentExposureDTO::getBucketName,
+                        item -> item.getWeightPct().doubleValue())
+                .containsExactly(
+                        tuple(Dimension.REGION, "Estados Unidos", 32.17),
+                        tuple(Dimension.SECTOR, "Technology", 12.9));
     }
 
     @Test
-    void parseExposures_readsSectorFromAlternateBreakdownFields() throws Exception {
-        FinectExposureClient client = new FinectExposureClient();
-        String initialStateJson = """
-                {
-                  "fund": {
-                    "fund": {
-                      "model": {
-                        "breakdown": [
-                          {
-                            "type": "style",
-                            "title": "Exposición por sectores",
-                            "rows": [
-                              { "label": "Technology", "value": "25,50" },
-                              { "name": "Financials", "percentage": "14.3" }
-                            ]
-                          }
-                        ]
-                      }
-                    }
-                  }
-                }
-                """;
-        String html = "<html><body><script>window.INITIAL_STATE=\""
-                + URLEncoder.encode(initialStateJson, StandardCharsets.UTF_8)
-                + "\";</script></body></html>";
+    void aBondFundHasNoExposure() throws Exception {
+        assertThat(client.parseExposures(page("""
+                {"fund": {"fund": {"model": {"breakdown": [
+                  {"type": "asset-allocation", "items": [{"drawer": "Bond", "values": {"long": 100, "short": 0}}]}]}}}}
+                """))).isEmpty();
+    }
 
-        Method parseExposures = FinectExposureClient.class.getDeclaredMethod("parseExposures", String.class);
-        parseExposures.setAccessible(true);
+    @Test
+    void neverTakesPercentagesFromTheTextOfThePage() {
+        String text = "<p>Exposición regional</p><p>Invierten al menos el 75% en Europa y el 20% en otras regiones.</p>";
 
-        @SuppressWarnings("unchecked")
-        List<InvestmentInstrumentExposureDTO> exposures =
-                (List<InvestmentInstrumentExposureDTO>) parseExposures.invoke(client, html);
+        assertThatThrownBy(() -> client.parseExposures("<html>" + text + "</html>")).isInstanceOf(IOException.class);
+        assertThatThrownBy(() -> client.parseExposures(page("{\"fund\": {}}"))).isInstanceOf(IOException.class);
+    }
 
-        assertThat(exposures).hasSize(2);
-        assertThat(exposures)
-                .allSatisfy(exposure -> assertThat(exposure.getDimension()).isEqualTo(Dimension.SECTOR))
-                .anySatisfy(exposure -> {
-                    assertThat(exposure.getBucketName()).isEqualTo("Technology");
-                    assertThat(exposure.getWeightPct()).isEqualByComparingTo(new BigDecimal("25.50"));
-                })
-                .anySatisfy(exposure -> {
-                    assertThat(exposure.getBucketName()).isEqualTo("Financials");
-                    assertThat(exposure.getWeightPct()).isEqualByComparingTo(new BigDecimal("14.3"));
-                });
+    /** Finect writes the state as a string with a JSON document inside. */
+    private String page(String state) throws Exception {
+        return "<html><script>window.INITIAL_STATE=" + new ObjectMapper().writeValueAsString(state)
+                + ";window.OTHER=\"x\";</script><p>Al menos el 75% en Europa</p></html>";
     }
 }

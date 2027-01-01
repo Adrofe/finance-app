@@ -19,6 +19,5 @@ public class ExposureRefreshResultDTO {
     private List<Long> instrumentIds;
     private String mode;
     private List<ExposureSuggestionDTO> suggestedRegions;
-    private List<ExposureSuggestionDTO> suggestedCountries;
-    private List<ExposureSuggestionDTO> suggestedMarketRegimes;
+    private List<ExposureSuggestionDTO> unknownSectors;
 }

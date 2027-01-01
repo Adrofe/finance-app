@@ -65,42 +65,57 @@ const historyRanges: Array<{ id: HistoryRange; label: string }> = [
   { id: 'custom', label: 'Personalizado' },
 ];
 
-const exposureSections: Array<{ key: 'countries' | 'regions' | 'sectors' | 'industries' | 'marketRegimes'; label: string }> = [
-  { key: 'countries', label: 'Países' },
+const exposureSections: Array<{ key: 'regions' | 'sectors' | 'marketRegimes'; label: string }> = [
   { key: 'regions', label: 'Regiones' },
   { key: 'sectors', label: 'Sectores' },
-  { key: 'industries', label: 'Industrias' },
-  { key: 'marketRegimes', label: 'Regímenes mercado' },
+  { key: 'marketRegimes', label: 'Mercados desarrollados y emergentes' },
 ];
+
+/** What the server could not place: bonds, cash, gold, or assets without data. */
+const UNCLASSIFIED = 'UNCLASSIFIED';
+/** The smallest buckets share one slice, but each keeps its line in the legend. */
+const MAX_SLICES = 7;
 
 const ExposureDonut: React.FC<{ items: ExposureOverviewBucket[] }> = ({ items }) => {
   if (items.length === 0) {
     return <p className="idb-empty">Sin datos para este filtro.</p>;
   }
 
-  const top = items.slice(0, 6).map((item) => ({
+  const unclassified = items.filter((item) => item.code === UNCLASSIFIED);
+  const legend = [...items.filter((item) => item.code !== UNCLASSIFIED), ...unclassified].map((item, index) => ({
     name: item.name,
     value: safeNumber(item.currentValue),
     sharePct: safeNumber(item.sharePct),
+    color: item.code === UNCLASSIFIED ? 'var(--series-dim)' : CHART_SERIES[index < MAX_SLICES ? index : -1] ?? 'var(--faint)',
   }));
-  const rest = items.slice(6);
-  const restValue = rest.reduce((sum, item) => sum + safeNumber(item.currentValue), 0);
-  const restShare = rest.reduce((sum, item) => sum + safeNumber(item.sharePct), 0);
-  const chartData = restValue > 0 ? [...top, { name: 'Otros', value: restValue, sharePct: restShare }] : top;
+  const classifiedCount = items.length - unclassified.length;
+  const rest = legend.slice(MAX_SLICES, classifiedCount);
+  const chartData = rest.length > 1
+    ? [
+      ...legend.slice(0, MAX_SLICES),
+      {
+        name: 'Otros',
+        value: rest.reduce((sum, item) => sum + item.value, 0),
+        sharePct: rest.reduce((sum, item) => sum + item.sharePct, 0),
+        color: 'var(--faint)',
+      },
+      ...legend.slice(classifiedCount),
+    ]
+    : legend;
 
   return (
     <div className="idb-exposure-donut-layout">
       <ResponsiveContainer width="100%" height={220}>
         <PieChart>
           <Pie data={chartData} dataKey="value" nameKey="name" innerRadius={54} outerRadius={88} paddingAngle={2}>
-            {chartData.map((_, index) => (
-              <Cell key={index} fill={CHART_SERIES[index % CHART_SERIES.length]} />
+            {chartData.map((item) => (
+              <Cell key={item.name} fill={item.color} />
             ))}
           </Pie>
           <Tooltip
-            formatter={((value: unknown, _name: unknown, ctx: unknown) => {
+            formatter={((value: unknown, name: unknown, ctx: unknown) => {
               const payload = (ctx as { payload?: { sharePct?: number } })?.payload;
-              return [`${fmtMoney(Number(value))} · ${fmtPct(payload?.sharePct)}`, 'Exposición'];
+              return [`${fmtMoney(Number(value))} · ${fmtPct(payload?.sharePct)}`, name];
             }) as never}
             contentStyle={CHART_TOOLTIP_STYLE}
           />
@@ -108,9 +123,9 @@ const ExposureDonut: React.FC<{ items: ExposureOverviewBucket[] }> = ({ items })
       </ResponsiveContainer>
 
       <ul className="idb-exposure-legend">
-        {chartData.map((item, index) => (
+        {legend.map((item) => (
           <li key={item.name}>
-            <span className="idb-dot" style={{ background: CHART_SERIES[index % CHART_SERIES.length] }} />
+            <span className="idb-dot" style={{ background: item.color }} />
             <span className="idb-legend-name">{item.name}</span>
             <strong>{item.sharePct.toFixed(1)}%</strong>
           </li>
@@ -195,6 +210,8 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
   if (!summary) {
     return <p className="state">No hay datos de inversiones para mostrar todavía.</p>;
   }
+
+  const hasUnclassified = exposureSections.some(({ key }) => exposureOverview?.[key].some((item) => item.code === UNCLASSIFIED));
 
   return (
     <div className="idb-wrapper">
@@ -485,7 +502,7 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
           {exposureSections.map((section) => {
             const items = exposureOverview?.[section.key] ?? [];
             return (
-              <section key={section.key} className="idb-exposure-card">
+              <section key={section.key} className={`idb-exposure-card idb-exposure-card--${section.key}`}>
                 <header>
                   <h4>{section.label}</h4>
                 </header>
@@ -494,6 +511,11 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
             );
           })}
         </div>
+        {hasUnclassified && (
+          <p className="idb-exposure-note">
+            «Sin clasificar» es lo que no se puede repartir: renta fija, efectivo, oro, criptomonedas o activos sin región, sector o país en el catálogo.
+          </p>
+        )}
       </article>
     </div>
   );

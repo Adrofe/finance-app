@@ -187,6 +187,25 @@ describe('investment type filters', () => {
     expect(setSelectedTypeCodes).toHaveBeenCalledWith([]);
   });
 
+  it('names every sector of the exposure and leaves what has none for the end', () => {
+    const bucket = (code: string, name: string, sharePct: number) => ({ code, name, currentValue: sharePct * 10, sharePct });
+    const sectors = Array.from({ length: 11 }, (_, index) => bucket(`S${index}`, `Sector ${index}`, 8 - index * 0.5));
+    vi.mocked(useInvestmentsDashboard).mockReturnValue({
+      summary, taxSummary: null, portfolioHistory: null,
+      exposureOverview: { totalCurrentValue: 1000, appliedTypeCodes: [], regions: [], sectors: [...sectors, bucket('UNCLASSIFIED', 'Sin clasificar', 39.5)], marketRegimes: [] },
+      selectedTypeCodes: [], setSelectedTypeCodes: vi.fn(), typeFilters: types,
+      selectedYear: 2025, setSelectedYear: vi.fn(), availableYears: [2025],
+      instrumentComposition: [], typeComposition: [], realizedSeries: [], realizedAllTime: 0, dividendSeries: [],
+      unrealizedCurrent: 0, bestInstrument: null, loading: false, error: null, clearError: vi.fn(),
+    } as unknown as ReturnType<typeof useInvestmentsDashboard>);
+    render(<InvestmentsDashboard token="test" />);
+
+    const legend = [...document.querySelectorAll('.idb-exposure-card--sectors .idb-legend-name')].map(item => item.textContent);
+    expect(legend).toEqual([...sectors.map(item => item.name), 'Sin clasificar']);
+    expect(screen.queryByText('Industrias')).toBeNull();
+    expect(screen.getByText(/«Sin clasificar» es lo que no se puede repartir/)).toBeTruthy();
+  });
+
   it('resets the exchange-rate filters to their initial defaults', async () => {
     render(<ExchangeRatesPanel token="test" />);
     const origin = screen.getByLabelText('Divisa origen') as HTMLInputElement;
@@ -237,7 +256,7 @@ describe('investment type filters', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     act(() => result.current.setSelectedTypeCodes(['FUND']));
     await waitFor(() => expect(fetchPortfolioHistory).toHaveBeenCalledTimes(2));
-    const exposure = (codes: string[]): ExposureOverview => ({ totalCurrentValue: 1, appliedTypeCodes: codes, countries: [], regions: [], sectors: [], industries: [], marketRegimes: [] });
+    const exposure = (codes: string[]): ExposureOverview => ({ totalCurrentValue: 1, appliedTypeCodes: codes, regions: [], sectors: [], marketRegimes: [] });
     await act(async () => {
       resolveNewExposure(exposure(['FUND']));
       resolveNewHistory({ appliedTypeCodes: ['FUND'], points: [] });

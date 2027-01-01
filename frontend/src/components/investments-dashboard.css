@@ -221,6 +221,15 @@
   background: var(--surface);
 }
 
+/* The list of sectors is as long as the other two together */
+.idb-exposure-card--sectors { grid-column: 2; grid-row: 1 / span 2; }
+
+.idb-exposure-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
 .idb-exposure-card h4 {
   margin: 0 0 8px;
 }
@@ -275,6 +284,8 @@
   .idb-exposure-grid {
     grid-template-columns: 1fr;
   }
+
+  .idb-exposure-card--sectors { grid-column: auto; grid-row: auto; }
 
   .idb-exposure-donut-layout {
     grid-template-columns: 1fr;

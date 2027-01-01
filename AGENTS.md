@@ -67,8 +67,8 @@ finance-app/
 - Investment portfolio: instruments, operations (BUY/SELL), positions.
 - FIFO lot tracking and realized P&L.
 - Exchange rates and price catalogue.
-- Fund/ETF exposure breakdown by COUNTRY, REGION, SECTOR, INDUSTRY, MARKET_REGIME.
-- Alias mapping for untranslated exposure bucket names (e.g. from Finect).
+- Exposure of the portfolio by region, sector and market regime. `ExposureTaxonomy` has the only buckets, with every name each goes by; add new names there. Funds and ETFs take theirs from Finect (refreshed at 3:00 or from the catalog), other assets from the region, sector and country of the instrument, and the rest is `UNCLASSIFIED`.
+- Finect publishes neither countries nor industries, so these are not charted. They can still be typed by hand, and a refresh only replaces the dimensions that it brings.
 - Price auto-refresh scheduler (cron; excludes FUND and ETF by default).
 - Dividends: each one owns an income transaction in banking (`transaction_id`). Creating, editing or deleting a dividend does the same to its transaction and its withholding; edits made in banking are not copied back, the UI only flags them. Interest of savings accounts is not a dividend: it stays in banking with category `INC.INT` and tax type `INTEREST_TAX`. Its 19 % tax is recorded by the single and batch creation forms, the CSV import and the category change in the transactions table, which also removes it, if unchanged, when the category stops being interest.
 - Flyway schema: `investments`.
@@ -198,7 +198,7 @@ Restore safety: the restore script checks for active `banking`, `investments`, `
 - Root Maven wrapper (`mvnw`) is incomplete (missing `.mvn/wrapper/maven-wrapper.properties`). Use system Maven or build via IDE.
 - `pg_dumpall` restore always emits `ERROR: current user cannot be dropped` and `ERROR: role "postgres" already exists` — these are expected and harmless.
 - Wealth service uses `flyway.validate-on-migrate=false` to avoid issues with evolving schemas.
-- Finect fund exposure data is only available from `window.INITIAL_STATE` in the product page HTML. Unauthenticated calls to `api.finect.com` return 401.
+- Finect fund exposure data is only available from `window.INITIAL_STATE` in the product page HTML: a JSON document written as a string, at `fund.fund.model.breakdown`. Its `regional-exposure` block has two splits of the same fund, by area and by developed/emerging market. Weights are over the whole fund, bonds included, and short positions are subtracted. Never read percentages from the visible text. Unauthenticated calls to `api.finect.com` return 401.
 - Each service sets `spring.jpa.properties.hibernate.jdbc.time_zone=UTC` where time precision matters (investments).
 
 ---

@@ -1,5 +1,6 @@
 package es.triana.company.investments.repository;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -40,5 +41,5 @@ public interface InvestmentInstrumentExposureRepository extends JpaRepository<In
 
             boolean existsByMarketRegimeId(Long marketRegimeId);
 
-    void deleteByInstrumentId(Long instrumentId);
+    void deleteByInstrumentIdAndDimensionIn(Long instrumentId, Collection<InvestmentInstrumentExposure.Dimension> dimensions);
 }

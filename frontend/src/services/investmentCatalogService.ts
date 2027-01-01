@@ -79,10 +79,6 @@ export async function deleteRegionCatalogOption(token: string, id: number): Prom
   await axios.delete(`${BASE}/regions/${id}`, { headers: headers(token) });
 }
 
-export async function upsertCountryExposureAlias(token: string, sourceName: string, targetId: number): Promise<void> {
-  await axios.post(`${BASE}/countries/aliases`, { sourceName, targetId }, { headers: headers(token) });
-}
-
 export async function upsertRegionExposureAlias(token: string, sourceName: string, targetId: number): Promise<void> {
   await axios.post(`${BASE}/regions/aliases`, { sourceName, targetId }, { headers: headers(token) });
 }

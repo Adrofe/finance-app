@@ -347,6 +347,7 @@ public class InvestmentCatalogService {
         exposure.setRegion(request.getRegionId() == null ? null : findRegion(request.getRegionId()));
         exposure.setSector(request.getSectorId() == null ? null : findSector(request.getSectorId()));
         exposure.setIndustry(request.getIndustryId() == null ? null : findIndustry(request.getIndustryId()));
+        exposure.setMarketRegime(request.getMarketRegimeId() == null ? null : findMarketRegime(request.getMarketRegimeId()));
         exposure.setWeightPct(request.getWeightPct());
         return toExposureDto(investmentInstrumentExposureRepository.save(exposure));
     }

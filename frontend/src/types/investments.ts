@@ -237,8 +237,7 @@ export type ExposureRefreshResult = {
   instrumentIds: number[];
   mode: string;
   suggestedRegions?: ExposureSuggestion[];
-  suggestedCountries?: ExposureSuggestion[];
-  suggestedMarketRegimes?: ExposureSuggestion[];
+  unknownSectors?: ExposureSuggestion[];
 };
 
 export type ExposureSuggestion = {
@@ -256,10 +255,8 @@ export type ExposureOverviewBucket = {
 export type ExposureOverview = {
   totalCurrentValue: number;
   appliedTypeCodes: string[];
-  countries: ExposureOverviewBucket[];
   regions: ExposureOverviewBucket[];
   sectors: ExposureOverviewBucket[];
-  industries: ExposureOverviewBucket[];
   marketRegimes: ExposureOverviewBucket[];
 };
 
