@@ -31,6 +31,19 @@ function getRedirectUri(): string {
   return `${window.location.origin}/`;
 }
 
+/**
+ * Asks for a public document of the realm. While Keycloak is down the proxy in front of it answers
+ * with an error, which must be found out here: once the browser has left the app it cannot come back.
+ */
+export async function isKeycloakUp(): Promise<boolean> {
+  try {
+    await axios.get(`${KEYCLOAK_BASE_URL}/realms/${KEYCLOAK_REALM}/.well-known/openid-configuration`, { timeout: 5000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function startPkceLogin(): Promise<void> {
   const codeVerifier = createRandomString(64);
   const state = createRandomString(32);

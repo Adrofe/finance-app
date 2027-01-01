@@ -3,11 +3,12 @@ import { BrandMark } from './BrandMark';
 type LoginFormProps = {
   loading: boolean;
   error: string;
+  waitingForKeycloak: boolean;
   realm: string;
   onSubmit: () => Promise<void>;
 };
 
-export function LoginForm({ loading, error, realm, onSubmit }: LoginFormProps) {
+export function LoginForm({ loading, error, waitingForKeycloak, realm, onSubmit }: LoginFormProps) {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     await onSubmit();
@@ -22,8 +23,14 @@ export function LoginForm({ loading, error, realm, onSubmit }: LoginFormProps) {
 
         {error && <p className="state error">{error}</p>}
 
+        {waitingForKeycloak && (
+          <p className="state" role="status">
+            El servicio de acceso todavía no responde. Puede que esté arrancando: en cuanto esté listo te llevaremos al login.
+          </p>
+        )}
+
         <button className="btn primary" type="submit" disabled={loading}>
-          {loading ? 'Redirecting...' : 'Login with Keycloak'}
+          {waitingForKeycloak ? 'Esperando al servicio de acceso…' : loading ? 'Redirecting...' : 'Login with Keycloak'}
         </button>
 
         <small>Realm: {realm}</small>

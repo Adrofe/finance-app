@@ -2,12 +2,12 @@ import { act, cleanup, fireEvent, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { REFRESH_TOKEN_STORAGE_KEY, TOKEN_STORAGE_KEY } from '../config/env';
-import { endKeycloakSession, handlePkceCallback, refreshAccessToken } from '../services/authService';
+import { endKeycloakSession, handlePkceCallback, isKeycloakUp, refreshAccessToken, startPkceLogin } from '../services/authService';
 import { recordActivity, storeTokens } from '../services/session';
 import { useAuth } from './useAuth';
 
 vi.mock('../services/authService', () => ({
-  handlePkceCallback: vi.fn(), refreshAccessToken: vi.fn(), endKeycloakSession: vi.fn(), startPkceLogin: vi.fn(),
+  handlePkceCallback: vi.fn(), refreshAccessToken: vi.fn(), endKeycloakSession: vi.fn(), startPkceLogin: vi.fn(), isKeycloakUp: vi.fn(),
 }));
 
 const MINUTE = 60 * 1000;
@@ -40,6 +40,23 @@ afterEach(() => {
 });
 
 describe('useAuth', () => {
+  it('does not leave for the login page until Keycloak answers', async () => {
+    vi.mocked(startPkceLogin).mockReset().mockResolvedValue();
+    vi.mocked(isKeycloakUp).mockResolvedValue(false);
+    localStorage.clear();
+    const { result } = renderHook(() => useAuth());
+
+    await act(async () => { void result.current.login(); });
+    expect(result.current.waitingForKeycloak).toBe(true);
+    await wait(MINUTE);
+    expect(startPkceLogin).not.toHaveBeenCalled();
+
+    vi.mocked(isKeycloakUp).mockResolvedValue(true);
+    await wait(3000);
+    expect(startPkceLogin).toHaveBeenCalledTimes(1);
+    expect(result.current.waitingForKeycloak).toBe(false);
+  });
+
   it('keeps the session for as long as the app is used, without changing the token screens depend on', async () => {
     const { result } = renderHook(() => useAuth());
     const initial = result.current.accessToken;

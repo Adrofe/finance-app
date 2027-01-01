@@ -159,6 +159,32 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; }
 .auth-card .btn { min-height: 44px; font-size: var(--fs-md); }
 .auth-card small { color: var(--muted); }
 
+/* ── Waiting for the services to start ───────────────────────────────────── */
+
+/* Usually everything is up and the check takes an instant: the delay avoids a flash on every load */
+.startup { animation: startup-in 0.25s ease 0.4s both; }
+@keyframes startup-in { from { opacity: 0; } }
+
+.startup .auth-card { max-width: 440px; }
+.startup .auth-card p { margin: 0; }
+
+.startup-bar { height: 8px; border-radius: var(--radius-pill); background: var(--surface-3); overflow: hidden; }
+.startup-bar span { display: block; height: 100%; border-radius: inherit; background: var(--brand); transition: width 1s linear; }
+.startup .startup-count { color: var(--ink-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+
+.startup-list { margin: 0; padding: 0; list-style: none; }
+.startup-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-md);
+}
+.startup-list span { color: var(--muted); font-size: var(--fs-sm); }
+.startup-list .ready span { color: var(--pos); font-weight: 600; }
+
 /* ── Net worth hero ──────────────────────────────────────────────────────── */
 
 .w-hero-row {

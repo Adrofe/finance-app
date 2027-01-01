@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 
 import { REFRESH_TOKEN_STORAGE_KEY, TOKEN_STORAGE_KEY } from '../config/env';
-import { endKeycloakSession, handlePkceCallback, startPkceLogin } from '../services/authService';
+import { endKeycloakSession, handlePkceCallback, isKeycloakUp, startPkceLogin } from '../services/authService';
 import { clearSession, IDLE_WARNING_MS, idleTimeLeft, recordActivity, renewIfDue, storeTokens } from '../services/session';
 import type { KeycloakErrorResponse } from '../types/auth';
 
@@ -11,6 +11,8 @@ export type UseAuthReturn = {
   accessToken: string;
   authLoading: boolean;
   authError: string;
+  /** The user wants to log in but Keycloak does not answer yet. */
+  waitingForKeycloak: boolean;
   login: () => Promise<void>;
   logout: (reason?: string) => void;
   showSessionWarning: boolean;
@@ -19,6 +21,7 @@ export type UseAuthReturn = {
 };
 
 const CHECK_MS = 1000;
+const KEYCLOAK_RETRY_MS = 3000;
 const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'];
 
 export function useAuth(): UseAuthReturn {
@@ -28,11 +31,25 @@ export function useAuth(): UseAuthReturn {
   /** Null while there is no warning on screen. */
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const loggingOut = useRef(false);
+  const [waitingForKeycloak, setWaitingForKeycloak] = useState(false);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const login = useCallback(async (): Promise<void> => {
     setAuthError('');
     setAuthLoading(true);
 
+    while (!await isKeycloakUp()) {
+      if (!mounted.current) return;
+      setWaitingForKeycloak(true);
+      await new Promise(resolve => window.setTimeout(resolve, KEYCLOAK_RETRY_MS));
+    }
+    if (!mounted.current) return;
+    setWaitingForKeycloak(false);
     await startPkceLogin();
   }, []);
 
@@ -154,6 +171,7 @@ export function useAuth(): UseAuthReturn {
     accessToken,
     authLoading,
     authError,
+    waitingForKeycloak,
     login,
     logout,
     showSessionWarning: secondsLeft != null,

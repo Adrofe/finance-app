@@ -15,12 +15,14 @@ import { InvestmentsOverviewTable } from './components/InvestmentsOverviewTable'
 import { InvestmentOperationsTable } from './components/InvestmentOperationsTable';
 import { ExchangeRatesPanel } from './components/ExchangeRatesPanel';
 import { LoginForm } from './components/LoginForm';
+import { StartupScreen } from './components/StartupScreen';
 import { AppHeader } from './components/AppHeader';
 import { TransactionsTable } from './components/TransactionsTable';
 import { TransactionTemplatesPanel } from './components/TransactionTemplatesPanel';
 import { WealthPanel } from './components/WealthPanel';
 import { KEYCLOAK_REALM } from './config/env';
 import { useAuth } from './hooks/useAuth';
+import { useStartup } from './hooks/useStartup';
 import { useTransactions } from './hooks/useTransactions';
 import type { AppTab, BankingSubTab } from './types/banking';
 import type { InvestmentsSubTab } from './types/investments';
@@ -29,12 +31,13 @@ import { Dashboard } from './components/Dashboard';
 import { YearComparison } from './components/YearComparison';
 
 function App() {
-  const { accessToken, authLoading, authError, login, logout, showSessionWarning, secondsLeft, keepSession } = useAuth();
+  const { accessToken, authLoading, authError, waitingForKeycloak, login, logout, showSessionWarning, secondsLeft, keepSession } = useAuth();
   const handleUnauthorized = useCallback((message: string) => {
     logout(message);
   }, [logout]);
 
-  const { items, loading, error, refresh } = useTransactions(accessToken, handleUnauthorized);
+  const startup = useStartup(Boolean(accessToken));
+  const { items, loading, error, refresh } = useTransactions(startup.ready ? accessToken : '', handleUnauthorized);
   const [activeTab, setActiveTab] = useState<AppTab>('banking');
   const [bankingSubTab, setBankingSubTab] = useState<BankingSubTab>('dashboard');
   const [investmentsSubTab, setInvestmentsSubTab] = useState<InvestmentsSubTab>('dashboard');
@@ -53,7 +56,11 @@ function App() {
   }, []);
 
   if (!accessToken) {
-    return <LoginForm loading={authLoading} error={authError} realm={KEYCLOAK_REALM} onSubmit={login} />;
+    return <LoginForm loading={authLoading} error={authError} waitingForKeycloak={waitingForKeycloak} realm={KEYCLOAK_REALM} onSubmit={login} />;
+  }
+
+  if (!startup.ready) {
+    return <StartupScreen {...startup} />;
   }
 
   return (

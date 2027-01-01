@@ -97,6 +97,7 @@ finance-app/
   - `wealthService.ts` → wealth
   - `budgetService.ts` → budget
 - **Key components:** `Dashboard`, `TransactionsTable`, `InvestmentsDashboard`, `DividendsPanel`, `WealthPanel`, `BudgetPanel`, `TaxWithholdingReport`.
+- On load, `useStartup` shows `StartupScreen` until Keycloak and the four backends have answered once; after 60 s the user may go in anyway. Each backend is asked through `/v1/api/status/<service>`, which the gateway (and the Vite proxy) sends to its `/actuator/health`. Any answer below 500 counts as started: investments answers 401 there.
 - Runtime config via `frontend/src/config/env.ts` (reads `VITE_*` env vars).
 - Environment variables are set at Docker build time via `--build-arg`.
 
@@ -119,6 +120,7 @@ finance-app/
 - `KEYCLOAK_ISSUER_URI` and `KEYCLOAK_JWK_SET_URI` are required env vars per service.
 - Tests use `spring-security-test` with mocked principals; H2 for unit DB.
 - The frontend session ends after 30 minutes without use in any tab (`frontend/src/services/session.ts`). While it is open, tokens are renewed in the background at half life.
+- Nobody is sent to Keycloak while it is down: the login button first asks for its public `openid-configuration` and waits until it answers.
 - An axios interceptor puts the current token on every `/v1/api` request, so the `token` prop of the components does not change on renewal. Call the API through axios, not `fetch`.
 
 ---
