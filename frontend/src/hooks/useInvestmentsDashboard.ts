@@ -72,6 +72,7 @@ export function useInvestmentsDashboard(
   const [exposureOverview, setExposureOverview] = useState<ExposureOverview | null>(null);
   const [portfolioHistory, setPortfolioHistory] = useState<PortfolioHistory | null>(null);
   const [selectedTypeCodes, setSelectedTypeCodes] = useState<string[]>([]);
+  const [includeAllExposure, setIncludeAllExposure] = useState(false);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -148,7 +149,7 @@ export function useInvestmentsDashboard(
     }
 
     try {
-      const loaded = await fetchExposureOverview(token, selectedTypeCodes);
+      const loaded = await fetchExposureOverview(token, selectedTypeCodes, includeAllExposure);
       if (requestId === exposureRequestId.current) setExposureOverview(loaded);
     } catch (err) {
       if (requestId !== exposureRequestId.current) return;
@@ -161,7 +162,7 @@ export function useInvestmentsDashboard(
         || (err as { message?: string })?.message
         || 'Error loading exposure overview');
     }
-  }, [token, selectedTypeCodes, onUnauthorized]);
+  }, [token, selectedTypeCodes, includeAllExposure, onUnauthorized]);
 
   const loadPortfolioHistory = useCallback(async () => {
     const requestId = ++historyRequestId.current;
@@ -337,6 +338,8 @@ export function useInvestmentsDashboard(
     operations,
     taxSummary,
     exposureOverview,
+    includeAllExposure,
+    setIncludeAllExposure,
     portfolioHistory,
     selectedTypeCodes,
     setSelectedTypeCodes,

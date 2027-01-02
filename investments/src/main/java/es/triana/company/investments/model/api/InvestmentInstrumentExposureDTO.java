@@ -2,6 +2,7 @@ package es.triana.company.investments.model.api;
 
 import java.math.BigDecimal;
 
+import es.triana.company.investments.model.db.AssetClass;
 import es.triana.company.investments.model.db.InvestmentInstrumentExposure.Dimension;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -29,6 +30,7 @@ public class InvestmentInstrumentExposureDTO {
     private Long sectorId;
     private Long industryId;
     private Long marketRegimeId;
+    private AssetClass assetClass;
 
     private String bucketCode;
     private String bucketName;

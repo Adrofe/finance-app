@@ -78,10 +78,13 @@ export type InvestmentInstrument = {
   industryName?: string;
 };
 
+export type AssetClass = 'EQUITY' | 'FIXED_INCOME' | 'COMMODITY' | 'CASH' | 'CRYPTO' | 'OTHER';
+
 export type InvestmentInstrumentExposure = {
   id: number;
   instrumentId: number;
-  dimension: 'COUNTRY' | 'REGION' | 'SECTOR' | 'INDUSTRY' | 'MARKET_REGIME';
+  dimension: 'COUNTRY' | 'REGION' | 'SECTOR' | 'INDUSTRY' | 'MARKET_REGIME' | 'ASSET_CLASS';
+  assetClass?: AssetClass;
   countryId?: number;
   regionId?: number;
   sectorId?: number;
@@ -255,9 +258,13 @@ export type ExposureOverviewBucket = {
 export type ExposureOverview = {
   totalCurrentValue: number;
   appliedTypeCodes: string[];
+  assetClasses: ExposureOverviewBucket[];
   regions: ExposureOverviewBucket[];
   sectors: ExposureOverviewBucket[];
   marketRegimes: ExposureOverviewBucket[];
+  regionsBase: number;
+  sectorsBase: number;
+  marketRegimesBase: number;
 };
 
 export type PriceUpdateDraft = {

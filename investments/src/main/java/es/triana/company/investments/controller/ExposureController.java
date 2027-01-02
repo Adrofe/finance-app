@@ -41,9 +41,10 @@ public class ExposureController {
 
     @GetMapping("/exposures/overview")
     public ResponseEntity<ApiResponse<ExposureOverviewDTO>> getExposureOverview(
-            @RequestParam(name = "typeCodes", required = false) List<String> typeCodes) {
+            @RequestParam(name = "typeCodes", required = false) List<String> typeCodes,
+            @RequestParam(name = "includeAll", defaultValue = "false") boolean includeAll) {
         Long tenantId = tenantContext.getCurrentTenantId();
-        ExposureOverviewDTO result = exposureOverviewService.getOverview(tenantId, typeCodes);
+        ExposureOverviewDTO result = exposureOverviewService.getOverview(tenantId, typeCodes, includeAll);
         return ResponseEntity.ok(new ApiResponse<>(200, "Exposure overview retrieved successfully", result));
     }
 }

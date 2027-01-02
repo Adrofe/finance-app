@@ -56,10 +56,10 @@ export async function recalculateAllPositions(token: string): Promise<number> {
   return res.data.data ?? 0;
 }
 
-export async function fetchExposureOverview(token: string, typeCodes?: string[]): Promise<ExposureOverview> {
+export async function fetchExposureOverview(token: string, typeCodes?: string[], includeAll = false): Promise<ExposureOverview> {
   const res = await axios.get<ApiResponse<ExposureOverview>>(`${INVESTMENTS_BASE}/exposures/overview`, {
     headers: headers(token),
-    params: typeCodes && typeCodes.length > 0 ? { typeCodes } : undefined,
+    params: { typeCodes: typeCodes && typeCodes.length > 0 ? typeCodes : undefined, includeAll: includeAll || undefined },
   });
   return res.data.data;
 }

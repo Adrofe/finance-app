@@ -3,11 +3,14 @@ package es.triana.company.investments.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -26,6 +29,7 @@ import es.triana.company.investments.client.FinectExposureClient;
 import es.triana.company.investments.model.api.ExposureRefreshResultDTO;
 import es.triana.company.investments.model.api.ExposureSuggestionDTO;
 import es.triana.company.investments.model.api.InvestmentInstrumentExposureDTO;
+import es.triana.company.investments.model.db.AssetClass;
 import es.triana.company.investments.model.db.InvestmentInstrument;
 import es.triana.company.investments.model.db.InvestmentInstrumentExposure;
 import es.triana.company.investments.model.db.InvestmentInstrumentExposure.Dimension;
@@ -104,6 +108,12 @@ public class ExposureRefreshService {
             Map<String, InvestmentInstrumentExposure> rows = new LinkedHashMap<>();
 
             for (InvestmentInstrumentExposureDTO item : finectExposureClient.fetchExposures(instrument)) {
+                if (item.getDimension() == Dimension.ASSET_CLASS) {
+                    addTo(rows, instrument, Dimension.ASSET_CLASS, item.getAssetClass().name(), item.getWeightPct())
+                            .setAssetClass(item.getAssetClass());
+                    continue;
+                }
+
                 String source = item.getBucketName();
                 if (ExposureTaxonomy.normalize(source).equals(NOT_CLASSIFIED)) {
                     continue;
@@ -147,10 +157,11 @@ public class ExposureRefreshService {
             }
 
             // What Finect does not bring, such as countries typed by hand, stays as it is
-            Set<Dimension> fetched = rows.values().stream()
+            Set<Dimension> replaced = rows.values().stream()
                     .map(InvestmentInstrumentExposure::getDimension)
-                    .collect(Collectors.toSet());
-            investmentInstrumentExposureRepository.deleteByInstrumentIdAndDimensionIn(instrument.getId(), fetched);
+                    .collect(Collectors.toCollection(() -> EnumSet.noneOf(Dimension.class)));
+            replaced.addAll(meaninglessDimensions(rows.values()));
+            investmentInstrumentExposureRepository.deleteByInstrumentIdAndDimensionIn(instrument.getId(), replaced);
             rows.values().forEach(row -> row.setWeightPct(row.getWeightPct().setScale(4, RoundingMode.HALF_UP)));
             investmentInstrumentExposureRepository.saveAll(rows.values());
             updatedExposures += rows.size();
@@ -172,6 +183,20 @@ public class ExposureRefreshService {
                 .suggestedRegions(toSuggestions(unknownRegions))
                 .unknownSectors(toSuggestions(unknownSectors))
                 .build();
+    }
+
+    /** Gold has no region and bonds have no sector: whatever was stored about that is wrong. */
+    private Set<Dimension> meaninglessDimensions(Collection<InvestmentInstrumentExposure> rows) {
+        Set<AssetClass> classes = rows.stream()
+                .map(InvestmentInstrumentExposure::getAssetClass)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (classes.isEmpty() || classes.contains(AssetClass.EQUITY)) {
+            return Set.of();
+        }
+        return classes.contains(AssetClass.FIXED_INCOME)
+                ? Set.of(Dimension.SECTOR, Dimension.MARKET_REGIME)
+                : Set.of(Dimension.SECTOR, Dimension.MARKET_REGIME, Dimension.REGION);
     }
 
     @Scheduled(cron = "${investments.exposures.auto-refresh-cron:0 0 3 * * *}")

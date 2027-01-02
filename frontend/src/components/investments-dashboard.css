@@ -221,8 +221,22 @@
   background: var(--surface);
 }
 
-/* The list of sectors is as long as the other two together */
-.idb-exposure-card--sectors { grid-column: 2; grid-row: 1 / span 2; }
+/* The whole portfolio goes first; the list of sectors is as long as the two charts beside it */
+.idb-exposure-card--assetClasses { grid-column: 1 / -1; }
+.idb-exposure-card--sectors { grid-column: 2; grid-row: 2 / span 2; }
+
+.idb-exposure-card header span {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.idb-exposure-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
 
 .idb-exposure-note {
   margin: 0;
@@ -285,6 +299,7 @@
     grid-template-columns: 1fr;
   }
 
+  .idb-exposure-card--assetClasses,
   .idb-exposure-card--sectors { grid-column: auto; grid-row: auto; }
 
   .idb-exposure-donut-layout {

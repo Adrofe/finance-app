@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -24,6 +25,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.triana.company.investments.model.api.InvestmentInstrumentExposureDTO;
+import es.triana.company.investments.model.db.AssetClass;
 import es.triana.company.investments.model.db.InvestmentInstrument;
 import es.triana.company.investments.model.db.InvestmentInstrumentExposure.Dimension;
 
@@ -40,6 +42,8 @@ public class FinectExposureClient {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private static final String STATE_MARK = "window.INITIAL_STATE=";
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+    private static final BigDecimal NEGLIGIBLE = new BigDecimal("0.5");
 
     /** Finect publishes neither countries nor industries. */
     private static final Map<String, Dimension> DIMENSION_BY_BLOCK = Map.of(
@@ -107,6 +111,10 @@ public class FinectExposureClient {
 
         List<InvestmentInstrumentExposureDTO> exposures = new ArrayList<>();
         for (JsonNode block : model.path("breakdown")) {
+            if ("asset-allocation".equals(block.path("type").asText())) {
+                exposures.addAll(assetClasses(model.path("category").path("name").asText(""), block.path("items")));
+                continue;
+            }
             Dimension dimension = DIMENSION_BY_BLOCK.get(block.path("type").asText());
             if (dimension == null) {
                 continue;
@@ -124,6 +132,53 @@ public class FinectExposureClient {
             }
         }
         return exposures;
+    }
+
+    /**
+     * Finect only tells stocks, bonds, cash and "other" apart. The category says what "other" is in a
+     * commodity product, and that a money market fund is cash even if it holds short term bonds.
+     */
+    private List<InvestmentInstrumentExposureDTO> assetClasses(String category, JsonNode items) {
+        Map<AssetClass, BigDecimal> weights = new EnumMap<>(AssetClass.class);
+        if (category.startsWith("Materias Primas")) {
+            weights.put(AssetClass.COMMODITY, HUNDRED);
+        } else if (category.startsWith("Mercado Monetario")) {
+            weights.put(AssetClass.CASH, HUNDRED);
+        } else {
+            for (JsonNode item : items) {
+                AssetClass assetClass = switch (item.path("drawer").asText()) {
+                    case "Stock", "PreferredActions" -> AssetClass.EQUITY;
+                    case "Bond", "Convertible" -> AssetClass.FIXED_INCOME;
+                    case "Cash" -> AssetClass.CASH;
+                    default -> AssetClass.OTHER;
+                };
+                weights.merge(assetClass, netWeight(item.path("values")), BigDecimal::add);
+            }
+        }
+        weights.values().removeIf(weight -> weight.signum() <= 0);
+        foldLeftovers(weights);
+
+        return weights.entrySet().stream()
+                .map(entry -> InvestmentInstrumentExposureDTO.builder()
+                        .dimension(Dimension.ASSET_CLASS)
+                        .assetClass(entry.getKey())
+                        .weightPct(entry.getValue())
+                        .build())
+                .toList();
+    }
+
+    /** A fund of stocks always has a few hundredths of something else: they are not worth a slice. */
+    private void foldLeftovers(Map<AssetClass, BigDecimal> weights) {
+        BigDecimal leftovers = weights.values().stream()
+                .filter(weight -> weight.compareTo(NEGLIGIBLE) < 0)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        weights.entrySet().stream()
+                .filter(entry -> entry.getValue().compareTo(NEGLIGIBLE) >= 0)
+                .max(Map.Entry.comparingByValue())
+                .ifPresent(largest -> {
+                    largest.setValue(largest.getValue().add(leftovers));
+                    weights.values().removeIf(weight -> weight.compareTo(NEGLIGIBLE) < 0);
+                });
     }
 
     private BigDecimal netWeight(JsonNode values) {

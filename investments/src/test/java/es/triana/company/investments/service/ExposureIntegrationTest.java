@@ -1,6 +1,7 @@
 package es.triana.company.investments.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -24,6 +25,7 @@ import es.triana.company.investments.client.MarketPriceClient;
 import es.triana.company.investments.model.api.ExposureOverviewBucketDTO;
 import es.triana.company.investments.model.api.ExposureSuggestionDTO;
 import es.triana.company.investments.model.api.InvestmentInstrumentExposureDTO;
+import es.triana.company.investments.model.db.AssetClass;
 import es.triana.company.investments.model.db.Investment;
 import es.triana.company.investments.model.db.InvestmentCountryCatalog;
 import es.triana.company.investments.model.db.InvestmentInstrument;
@@ -39,6 +41,7 @@ import es.triana.company.investments.repository.InvestmentRegionCatalogRepositor
 import es.triana.company.investments.repository.InvestmentRepository;
 import es.triana.company.investments.repository.InvestmentSectorCatalogRepository;
 import es.triana.company.investments.repository.InvestmentTypeCatalogRepository;
+import es.triana.company.investments.service.exception.InvestmentValidationException;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:exposure-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE;INIT=CREATE SCHEMA IF NOT EXISTS investments",
@@ -51,6 +54,7 @@ class ExposureIntegrationTest {
 
     @Autowired private ExposureRefreshService refreshService;
     @Autowired private ExposureOverviewService overviewService;
+    @Autowired private InvestmentCatalogService catalogService;
     @Autowired private InvestmentTypeCatalogRepository types;
     @Autowired private InvestmentInstrumentRepository instruments;
     @Autowired private InvestmentRepository investments;
@@ -87,7 +91,8 @@ class ExposureIntegrationTest {
                 row(Dimension.REGION, "Reino Unido", "3"), row(Dimension.REGION, "Japón", "6"),
                 row(Dimension.REGION, "País Desarrollado", "99"), row(Dimension.REGION, "Mercado Emergente", "1"),
                 row(Dimension.REGION, "No Clasificado", "1"), row(Dimension.REGION, "Atlántida", "1"),
-                row(Dimension.SECTOR, "Technology", "28"), row(Dimension.SECTOR, "Healthcare", "10"));
+                row(Dimension.SECTOR, "Technology", "28"), row(Dimension.SECTOR, "Healthcare", "10"),
+                classRow(AssetClass.EQUITY, "99"));
 
         var result = refreshService.refreshCompoundExposuresNow();
 
@@ -96,13 +101,14 @@ class ExposureIntegrationTest {
                 "REGION Norteamérica 75", "REGION Europa 15", "REGION Asia 6",
                 "MARKET_REGIME Mercados desarrollados 99", "MARKET_REGIME Mercados emergentes 1",
                 "SECTOR Information Technology 28", "SECTOR Salud 10",
+                "ASSET_CLASS EQUITY 99",
                 "COUNTRY US 70");
         assertThat(exposures.findAll()).filteredOn(item -> item.getDimension() == Dimension.REGION)
                 .extracting(item -> item.getRegion().getId()).contains(europe).doesNotContain(unitedStates);
 
         long catalogSize = regions.count() + sectors.count();
         refreshService.refreshCompoundExposuresNow();
-        assertThat(rowsOf(etf)).hasSize(8);
+        assertThat(rowsOf(etf)).hasSize(9);
         assertThat(regions.count() + sectors.count()).isEqualTo(catalogSize);
     }
 
@@ -133,15 +139,15 @@ class ExposureIntegrationTest {
         position(iberdrola, "500");
         position(instrument(stockType, "Oro"), "200");
 
-        var overview = overviewService.getOverview(TENANT, List.of());
+        var overview = overviewService.getOverview(TENANT, List.of(), false);
 
         assertThat(overview.getTotalCurrentValue()).isEqualByComparingTo("2000");
         assertThat(slices(overview.getRegions())).containsExactly("Norteamérica 700.00 35.00", "Europa 500.00 25.00", "Sin clasificar 800.00 40.00");
         assertThat(slices(overview.getSectors())).containsExactly("Tecnología 750.00 37.50", "Renovables 500.00 25.00", "Sin clasificar 750.00 37.50");
         assertThat(slices(overview.getMarketRegimes())).containsExactly("Mercados desarrollados 500.00 25.00", "Sin clasificar 1500.00 75.00");
-        assertThat(slices(overviewService.getOverview(TENANT, List.of("ETF")).getRegions()))
+        assertThat(slices(overviewService.getOverview(TENANT, List.of("ETF"), false).getRegions()))
                 .containsExactly("Norteamérica 400.00 40.00", "Sin clasificar 600.00 60.00");
-        assertThat(overviewService.getOverview(78L, List.of()).getRegions()).isEmpty();
+        assertThat(overviewService.getOverview(78L, List.of(), false).getRegions()).isEmpty();
     }
 
     @Test
@@ -151,8 +157,81 @@ class ExposureIntegrationTest {
         typedByHand(etf, Dimension.REGION, region("ASIA", "Asia"), "100");
         position(etf, "1000");
 
-        assertThat(slices(overviewService.getOverview(TENANT, null).getRegions()))
+        assertThat(slices(overviewService.getOverview(TENANT, null, false).getRegions()))
                 .containsExactlyInAnyOrder("Europa 500.00 50.00", "Asia 500.00 50.00");
+    }
+
+    @Test
+    void eachSplitLeavesOutTheMoneyForWhichItMakesNoSense() {
+        Long europe = region("EUROPE", "Europa");
+        Long northAmerica = region("NORTH_AMERICA", "Norteamérica");
+        Long technology = sector("TECHNOLOGY", "Tecnología");
+
+        InvestmentInstrument gold = instrument(etfType, "Oro");
+        classed(gold, AssetClass.COMMODITY, "100");
+        gold.setRegionId(europe);
+        position(gold, "1000");
+        InvestmentInstrument bonds = instrument(etfType, "Bonos");
+        classed(bonds, AssetClass.FIXED_INCOME, "100");
+        bonds.setRegionId(europe);
+        position(bonds, "2000");
+        InvestmentInstrument mixed = instrument(etfType, "Mixto");
+        classed(mixed, AssetClass.EQUITY, "50");
+        classed(mixed, AssetClass.FIXED_INCOME, "30");
+        classed(mixed, AssetClass.CASH, "20");
+        typedByHand(mixed, Dimension.REGION, northAmerica, "50");
+        typedByHand(mixed, Dimension.SECTOR, technology, "50");
+        position(mixed, "1000");
+        InvestmentInstrument apple = instrument(stockType, "Apple");
+        apple.setRegionId(northAmerica);
+        apple.setSectorId(technology);
+        position(apple, "1000");
+        position(instrument(typeId("CRYPTO"), "BTC"), "500");
+
+        var overview = overviewService.getOverview(TENANT, List.of(), false);
+
+        assertThat(slices(overview.getAssetClasses())).containsExactly("Renta fija 2300.00 41.82", "Renta variable 1500.00 27.27",
+                "Materias primas 1000.00 18.18", "Criptomonedas 500.00 9.09", "Efectivo y monetarios 200.00 3.64");
+        assertThat(overview.getRegionsBase()).isEqualByComparingTo("3800");
+        assertThat(slices(overview.getRegions())).containsExactly("Europa 2000.00 52.63", "Norteamérica 1500.00 39.47", "Sin clasificar 300.00 7.89");
+        assertThat(overview.getSectorsBase()).isEqualByComparingTo("1500");
+        assertThat(slices(overview.getSectors())).containsExactly("Tecnología 1500.00 100.00");
+
+        var all = overviewService.getOverview(TENANT, List.of(), true);
+        assertThat(all.getRegionsBase()).isEqualByComparingTo("5500");
+        assertThat(slices(all.getRegions())).containsExactly("Europa 3000.00 54.55", "Norteamérica 1500.00 27.27", "Sin clasificar 1000.00 18.18");
+        assertThat(slices(all.getSectors())).containsExactly("Tecnología 1500.00 27.27", "Sin clasificar 4000.00 72.73");
+        assertThat(slices(all.getAssetClasses())).isEqualTo(slices(overview.getAssetClasses()));
+
+        var cryptoOnly = overviewService.getOverview(TENANT, List.of("CRYPTO"), false);
+        assertThat(cryptoOnly.getRegions()).isEmpty();
+        assertThat(cryptoOnly.getRegionsBase()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void theAssetClassOfAFundCanBeTypedByHand() {
+        InvestmentInstrument etf = instrument(etfType, "ETC");
+        var request = InvestmentInstrumentExposureDTO.builder().dimension(Dimension.ASSET_CLASS)
+                .assetClass(AssetClass.COMMODITY).weightPct(new BigDecimal("100")).build();
+
+        var created = catalogService.createExposure(etf.getId(), request);
+        assertThat(created.getBucketName()).isEqualTo("Materias primas");
+        request.setAssetClass(AssetClass.CASH);
+        assertThat(catalogService.updateExposure(etf.getId(), created.getId(), request).getAssetClass()).isEqualTo(AssetClass.CASH);
+        request.setAssetClass(null);
+        assertThatThrownBy(() -> catalogService.createExposure(etf.getId(), request)).isInstanceOf(InvestmentValidationException.class);
+    }
+
+    @Test
+    void refreshingDropsWhatMakesNoSenseForTheAsset() {
+        InvestmentInstrument gold = instrument(etfType, "Oro ETC");
+        typedByHand(gold, Dimension.REGION, region("EUROPE", "Europa"), "100");
+        typedByHand(gold, Dimension.SECTOR, sector("TECHNOLOGY", "Tecnología"), "100");
+        when(finect.fetchExposures(gold)).thenReturn(List.of(classRow(AssetClass.COMMODITY, "100")));
+
+        refreshService.refreshCompoundExposuresNow();
+
+        assertThat(rowsOf(gold)).containsExactly("ASSET_CLASS COMMODITY 100");
     }
 
     private List<String> slices(List<ExposureOverviewBucketDTO> buckets) {
@@ -169,6 +248,7 @@ class ExposureIntegrationTest {
                     case MARKET_REGIME -> item.getMarketRegime().getName();
                     case COUNTRY -> countryNames.get(item.getCountry().getId());
                     case INDUSTRY -> item.getIndustry().getName();
+                    case ASSET_CLASS -> item.getAssetClass().name();
                 } + " " + item.getWeightPct().stripTrailingZeros().toPlainString())
                 .toList();
     }
@@ -190,6 +270,16 @@ class ExposureIntegrationTest {
             default -> throw new IllegalArgumentException(dimension.name());
         }
         exposures.saveAndFlush(row.build());
+    }
+
+    private InvestmentInstrumentExposureDTO classRow(AssetClass assetClass, String weight) {
+        return InvestmentInstrumentExposureDTO.builder().dimension(Dimension.ASSET_CLASS).assetClass(assetClass)
+                .weightPct(new BigDecimal(weight)).build();
+    }
+
+    private void classed(InvestmentInstrument instrument, AssetClass assetClass, String weight) {
+        exposures.saveAndFlush(InvestmentInstrumentExposure.builder().instrument(instrument).dimension(Dimension.ASSET_CLASS)
+                .assetClass(assetClass).weightPct(new BigDecimal(weight)).build());
     }
 
     private void position(InvestmentInstrument instrument, String value) {

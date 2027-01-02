@@ -65,20 +65,32 @@ const historyRanges: Array<{ id: HistoryRange; label: string }> = [
   { id: 'custom', label: 'Personalizado' },
 ];
 
-const exposureSections: Array<{ key: 'regions' | 'sectors' | 'marketRegimes'; label: string }> = [
-  { key: 'regions', label: 'Regiones' },
-  { key: 'sectors', label: 'Sectores' },
-  { key: 'marketRegimes', label: 'Mercados desarrollados y emergentes' },
+type ExposureSection = {
+  key: 'assetClasses' | 'regions' | 'sectors' | 'marketRegimes';
+  label: string;
+  /** Money the split is made of, and what it is. Without it, the split is over the whole portfolio. */
+  base?: 'regionsBase' | 'sectorsBase' | 'marketRegimesBase';
+  of?: string;
+};
+
+const exposureSections: ExposureSection[] = [
+  { key: 'assetClasses', label: 'Tipo de activo' },
+  { key: 'regions', label: 'Regiones', base: 'regionsBase', of: 'renta variable y fija' },
+  { key: 'sectors', label: 'Sectores', base: 'sectorsBase', of: 'renta variable' },
+  { key: 'marketRegimes', label: 'Mercados desarrollados y emergentes', base: 'marketRegimesBase', of: 'renta variable' },
 ];
 
-/** What the server could not place: bonds, cash, gold, or assets without data. */
+/** Asset classes keep their colour whatever the filter leaves in the portfolio. */
+const ASSET_CLASS_ORDER = ['EQUITY', 'FIXED_INCOME', 'COMMODITY', 'CASH', 'CRYPTO', 'OTHER'];
+
+/** What the server counted but could not place, for lack of data. */
 const UNCLASSIFIED = 'UNCLASSIFIED';
 /** The smallest buckets share one slice, but each keeps its line in the legend. */
 const MAX_SLICES = 7;
 
-const ExposureDonut: React.FC<{ items: ExposureOverviewBucket[] }> = ({ items }) => {
+const ExposureDonut: React.FC<{ items: ExposureOverviewBucket[]; empty?: string }> = ({ items, empty }) => {
   if (items.length === 0) {
-    return <p className="idb-empty">Sin datos para este filtro.</p>;
+    return <p className="idb-empty">{empty ?? 'Sin datos para este filtro.'}</p>;
   }
 
   const unclassified = items.filter((item) => item.code === UNCLASSIFIED);
@@ -86,7 +98,10 @@ const ExposureDonut: React.FC<{ items: ExposureOverviewBucket[] }> = ({ items })
     name: item.name,
     value: safeNumber(item.currentValue),
     sharePct: safeNumber(item.sharePct),
-    color: item.code === UNCLASSIFIED ? 'var(--series-dim)' : CHART_SERIES[index < MAX_SLICES ? index : -1] ?? 'var(--faint)',
+    color: item.code === UNCLASSIFIED
+      ? 'var(--series-dim)'
+      : CHART_SERIES[ASSET_CLASS_ORDER.includes(item.code ?? '') ? ASSET_CLASS_ORDER.indexOf(item.code ?? '') : index < MAX_SLICES ? index : -1]
+        ?? 'var(--faint)',
   }));
   const classifiedCount = items.length - unclassified.length;
   const rest = legend.slice(MAX_SLICES, classifiedCount);
@@ -146,6 +161,8 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
     summary,
     taxSummary,
     exposureOverview,
+    includeAllExposure,
+    setIncludeAllExposure,
     portfolioHistory,
     selectedTypeCodes,
     setSelectedTypeCodes,
@@ -210,8 +227,6 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
   if (!summary) {
     return <p className="state">No hay datos de inversiones para mostrar todavía.</p>;
   }
-
-  const hasUnclassified = exposureSections.some(({ key }) => exposureOverview?.[key].some((item) => item.code === UNCLASSIFIED));
 
   return (
     <div className="idb-wrapper">
@@ -495,7 +510,17 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
             <h3>Exposición de Cartera</h3>
             <span>El filtro también actualiza el histórico de cartera</span>
           </div>
-          <span className="idb-exposure-total">Base: {fmtMoney(exposureOverview?.totalCurrentValue ?? 0)}</span>
+          <div className="idb-exposure-actions">
+            <button
+              type="button"
+              className={`investment-type-filter-button${includeAllExposure ? ' active' : ''}`}
+              aria-pressed={includeAllExposure}
+              onClick={() => setIncludeAllExposure(!includeAllExposure)}
+            >
+              Incluir toda la cartera
+            </button>
+            <span className="idb-exposure-total">Total: {fmtMoney(exposureOverview?.totalCurrentValue ?? 0)}</span>
+          </div>
         </div>
 
         <div className="idb-exposure-grid">
@@ -505,17 +530,26 @@ export const InvestmentsDashboard: React.FC<Props> = ({ token, onUnauthorized })
               <section key={section.key} className={`idb-exposure-card idb-exposure-card--${section.key}`}>
                 <header>
                   <h4>{section.label}</h4>
+                  {section.base && exposureOverview && (
+                    <span>
+                      Sobre {fmtMoney(exposureOverview[section.base])}
+                      {includeAllExposure ? ' de toda la cartera' : ` en ${section.of}`}
+                    </span>
+                  )}
                 </header>
-                <ExposureDonut items={items} />
+                <ExposureDonut
+                  items={items}
+                  empty={section.of && !includeAllExposure ? `No hay ${section.of} con este filtro.` : undefined}
+                />
               </section>
             );
           })}
         </div>
-        {hasUnclassified && (
-          <p className="idb-exposure-note">
-            «Sin clasificar» es lo que no se puede repartir: renta fija, efectivo, oro, criptomonedas o activos sin región, sector o país en el catálogo.
-          </p>
-        )}
+        <p className="idb-exposure-note">
+          {includeAllExposure
+            ? 'Con toda la cartera, «Sin clasificar» incluye lo que no tiene región o sector: oro, criptomonedas, efectivo o renta fija.'
+            : 'Materias primas, efectivo y criptomonedas solo cuentan en «Tipo de activo». «Sin clasificar» es lo que no tiene datos.'}
+        </p>
       </article>
     </div>
   );

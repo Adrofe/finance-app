@@ -31,7 +31,8 @@ public class InvestmentInstrumentExposure {
         REGION,
         SECTOR,
         INDUSTRY,
-        MARKET_REGIME
+        MARKET_REGIME,
+        ASSET_CLASS
     }
 
     @Id
@@ -65,6 +66,10 @@ public class InvestmentInstrumentExposure {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "market_regime_id")
     private InvestmentMarketRegimeCatalog marketRegime;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "asset_class", length = 20)
+    private AssetClass assetClass;
 
     @Column(name = "weight_pct", nullable = false, precision = 7, scale = 4)
     private BigDecimal weightPct;

@@ -27,6 +27,7 @@ import es.triana.company.investments.model.db.InvestmentMarketRegimeCatalog;
 import es.triana.company.investments.model.db.InvestmentRegionAlias;
 import es.triana.company.investments.model.db.InvestmentRegionCatalog;
 import es.triana.company.investments.model.db.InvestmentSectorCatalog;
+import es.triana.company.investments.model.db.AssetClass;
 import es.triana.company.investments.model.db.InvestmentInstrumentExposure;
 import es.triana.company.investments.model.db.InvestmentTypeCatalog;
 import es.triana.company.investments.repository.InvestmentCountryAliasRepository;
@@ -348,6 +349,7 @@ public class InvestmentCatalogService {
         exposure.setSector(request.getSectorId() == null ? null : findSector(request.getSectorId()));
         exposure.setIndustry(request.getIndustryId() == null ? null : findIndustry(request.getIndustryId()));
         exposure.setMarketRegime(request.getMarketRegimeId() == null ? null : findMarketRegime(request.getMarketRegimeId()));
+        exposure.setAssetClass(request.getDimension() == InvestmentInstrumentExposure.Dimension.ASSET_CLASS ? request.getAssetClass() : null);
         exposure.setWeightPct(request.getWeightPct());
         return toExposureDto(investmentInstrumentExposureRepository.save(exposure));
     }
@@ -617,10 +619,26 @@ public class InvestmentCatalogService {
             case SECTOR -> exposure.setSector(findSector(resolveExposureBucketId(request)));
             case INDUSTRY -> exposure.setIndustry(findIndustry(resolveExposureBucketId(request)));
             case MARKET_REGIME -> exposure.setMarketRegime(findMarketRegime(resolveExposureBucketId(request)));
+            case ASSET_CLASS -> exposure.setAssetClass(requireAssetClass(request));
         }
     }
 
+    /** Asset classes are a fixed list, not a catalog. */
+    private AssetClass requireAssetClass(InvestmentInstrumentExposureDTO request) {
+        if (request.getAssetClass() == null) {
+            throw new InvestmentValidationException("assetClass is required");
+        }
+        return request.getAssetClass();
+    }
+
+    private CatalogOptionDTO toCatalogOption(AssetClass assetClass) {
+        return CatalogOptionDTO.builder().code(assetClass.name()).name(assetClass.label()).build();
+    }
+
     private CatalogOptionDTO resolveExposureBucket(InvestmentInstrumentExposureDTO request) {
+        if (request.getDimension() == InvestmentInstrumentExposure.Dimension.ASSET_CLASS) {
+            return toCatalogOption(requireAssetClass(request));
+        }
         Long bucketId = resolveExposureBucketId(request);
         return switch (request.getDimension()) {
             case COUNTRY -> toCatalogOption(findCountry(bucketId));
@@ -628,6 +646,7 @@ public class InvestmentCatalogService {
             case SECTOR -> toCatalogOption(findSector(bucketId));
             case INDUSTRY -> toCatalogOption(findIndustry(bucketId));
             case MARKET_REGIME -> toCatalogOption(findMarketRegime(bucketId));
+            case ASSET_CLASS -> throw new IllegalStateException("Asset classes have no catalog id");
         };
     }
 
@@ -638,6 +657,7 @@ public class InvestmentCatalogService {
             case SECTOR -> request.getSectorId();
             case INDUSTRY -> request.getIndustryId();
             case MARKET_REGIME -> request.getMarketRegimeId();
+            case ASSET_CLASS -> null;
         };
     }
 
@@ -648,6 +668,7 @@ public class InvestmentCatalogService {
             case SECTOR -> exposure.getSector() == null ? null : toCatalogOption(exposure.getSector());
             case INDUSTRY -> exposure.getIndustry() == null ? null : toCatalogOption(exposure.getIndustry());
             case MARKET_REGIME -> exposure.getMarketRegime() == null ? null : toCatalogOption(exposure.getMarketRegime());
+            case ASSET_CLASS -> exposure.getAssetClass() == null ? null : toCatalogOption(exposure.getAssetClass());
         };
 
         return InvestmentInstrumentExposureDTO.builder()
@@ -659,6 +680,7 @@ public class InvestmentCatalogService {
                 .sectorId(exposure.getSector() == null ? null : exposure.getSector().getId())
                 .industryId(exposure.getIndustry() == null ? null : exposure.getIndustry().getId())
                 .marketRegimeId(exposure.getMarketRegime() == null ? null : exposure.getMarketRegime().getId())
+                .assetClass(exposure.getAssetClass())
                 .bucketCode(bucket == null ? null : bucket.getCode())
                 .bucketName(bucket == null ? null : bucket.getName())
                 .weightPct(exposure.getWeightPct())

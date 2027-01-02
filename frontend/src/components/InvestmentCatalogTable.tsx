@@ -6,7 +6,7 @@ import {
   INVESTMENT_MARKET_OPTIONS,
   INVESTMENT_PRICE_SOURCE_OPTIONS,
 } from '../constants/visualConfig';
-import type { CatalogOption, ExposureSuggestion, InvestmentInstrument, InvestmentInstrumentExposure, InvestmentPlatform, InvestmentType, PriceQuotePreview } from '../types/investments';
+import type { AssetClass, CatalogOption, ExposureSuggestion, InvestmentInstrument, InvestmentInstrumentExposure, InvestmentPlatform, InvestmentType, PriceQuotePreview } from '../types/investments';
 import { Icon } from './Icon';
 import './investment-catalog.css';
 import { InvestmentTypeFilter } from './InvestmentTypeFilter';
@@ -56,8 +56,19 @@ const EMPTY_EXPOSURE = {
   sectorId: '',
   industryId: '',
   marketRegimeId: '',
+  assetClass: '',
   weightPct: '',
 };
+
+/** A fixed list, not a catalog: the server knows these and no others. */
+const ASSET_CLASSES: Array<{ code: AssetClass; name: string }> = [
+  { code: 'EQUITY', name: 'Renta variable' },
+  { code: 'FIXED_INCOME', name: 'Renta fija' },
+  { code: 'COMMODITY', name: 'Materias primas' },
+  { code: 'CASH', name: 'Efectivo y monetarios' },
+  { code: 'CRYPTO', name: 'Criptomonedas' },
+  { code: 'OTHER', name: 'Otros' },
+];
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -469,6 +480,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
       case 'SECTOR': return sectors;
       case 'INDUSTRY': return industries;
       case 'MARKET_REGIME': return marketRegimes;
+      case 'ASSET_CLASS': return [];
     }
   }, [countries, exposureForm.dimension, industries, marketRegimes, regions, sectors]);
 
@@ -489,6 +501,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
         sectorId: exposureForm.dimension === 'SECTOR' && exposureForm.sectorId ? Number(exposureForm.sectorId) : undefined,
         industryId: exposureForm.dimension === 'INDUSTRY' && exposureForm.industryId ? Number(exposureForm.industryId) : undefined,
         marketRegimeId: exposureForm.dimension === 'MARKET_REGIME' && exposureForm.marketRegimeId ? Number(exposureForm.marketRegimeId) : undefined,
+        assetClass: exposureForm.dimension === 'ASSET_CLASS' && exposureForm.assetClass ? exposureForm.assetClass as AssetClass : undefined,
         weightPct: Number(exposureForm.weightPct),
       } satisfies Omit<InvestmentInstrumentExposure, 'id' | 'instrumentId' | 'bucketCode' | 'bucketName'>;
       if (exposureEditingId) await editInstrumentExposure(editingId, exposureEditingId, payload);
@@ -512,6 +525,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
       sectorId: item.sectorId != null ? String(item.sectorId) : '',
       industryId: item.industryId != null ? String(item.industryId) : '',
       marketRegimeId: item.marketRegimeId != null ? String(item.marketRegimeId) : '',
+      assetClass: item.assetClass ?? '',
       weightPct: String(item.weightPct),
     });
   };
@@ -1358,13 +1372,14 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                     <option value="COUNTRY">Country</option>
                     <option value="INDUSTRY">Industry</option>
                     <option value="MARKET_REGIME">Market regime</option>
+                    <option value="ASSET_CLASS">Asset class</option>
                   </select>
                 </div>
                 <div className="modal-row">
-                  <label>{exposureForm.dimension === 'COUNTRY' ? 'Country' : exposureForm.dimension === 'REGION' ? 'Region' : exposureForm.dimension === 'SECTOR' ? 'Sector' : exposureForm.dimension === 'INDUSTRY' ? 'Industry' : 'Market regime'}</label>
+                  <label>{exposureForm.dimension === 'COUNTRY' ? 'Country' : exposureForm.dimension === 'REGION' ? 'Region' : exposureForm.dimension === 'SECTOR' ? 'Sector' : exposureForm.dimension === 'INDUSTRY' ? 'Industry' : exposureForm.dimension === 'ASSET_CLASS' ? 'Asset class' : 'Market regime'}</label>
                   <select
                     className="modal-select"
-                    value={exposureForm.dimension === 'COUNTRY' ? exposureForm.countryId : exposureForm.dimension === 'REGION' ? exposureForm.regionId : exposureForm.dimension === 'SECTOR' ? exposureForm.sectorId : exposureForm.dimension === 'INDUSTRY' ? exposureForm.industryId : exposureForm.marketRegimeId}
+                    value={exposureForm.dimension === 'ASSET_CLASS' ? exposureForm.assetClass : exposureForm.dimension === 'COUNTRY' ? exposureForm.countryId : exposureForm.dimension === 'REGION' ? exposureForm.regionId : exposureForm.dimension === 'SECTOR' ? exposureForm.sectorId : exposureForm.dimension === 'INDUSTRY' ? exposureForm.industryId : exposureForm.marketRegimeId}
                     onChange={e => {
                       const next = e.target.value;
                       setExposureForm(current => ({
@@ -1374,10 +1389,14 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                         sectorId: exposureForm.dimension === 'SECTOR' ? next : '',
                         industryId: exposureForm.dimension === 'INDUSTRY' ? next : '',
                         marketRegimeId: exposureForm.dimension === 'MARKET_REGIME' ? next : '',
+                        assetClass: exposureForm.dimension === 'ASSET_CLASS' ? next : '',
                       }));
                     }}
                   >
                     <option value="">-- Select bucket --</option>
+                    {exposureForm.dimension === 'ASSET_CLASS' && ASSET_CLASSES.map(option => (
+                      <option key={option.code} value={option.code}>{option.name}</option>
+                    ))}
                     {selectedExposureOptions.map(option => (
                       <option key={option.id} value={option.id}>{option.name} ({option.code})</option>
                     ))}
