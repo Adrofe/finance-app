@@ -52,6 +52,7 @@ class FinectExposureClientTest {
     void theCategoryTellsCommoditiesAndMoneyMarketFunds() throws Exception {
         assertThat(assetClasses("Materias Primas - Metales Preciosos", "Other", "100")).containsExactly("COMMODITY 100");
         assertThat(assetClasses("Mercado Monetario EUR", "Bond", "21", "Cash", "79")).containsExactly("CASH 100");
+        assertThat(assetClasses("RV Zona Euro", "Stock", "100.04")).containsExactly("EQUITY 100");
         assertThat(assetClasses("RV Sector Materias Primas", "Stock", "100")).containsExactly("EQUITY 100");
     }
 

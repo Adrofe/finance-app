@@ -16,6 +16,8 @@ import {
 import { useInvestmentsDashboard } from '../hooks/useInvestmentsDashboard';
 import type { ExposureOverviewBucket } from '../types/investments';
 import { CHART_COLORS, CHART_SERIES, CHART_TICK, CHART_TOOLTIP_STYLE } from '../constants/chartTheme';
+import { Icon } from './Icon';
+import { SECTOR_ICONS } from './sectors';
 import './investments-dashboard.css';
 import { InvestmentTypeFilter } from './InvestmentTypeFilter';
 
@@ -96,6 +98,7 @@ const ExposureDonut: React.FC<{ items: ExposureOverviewBucket[]; empty?: string 
   const unclassified = items.filter((item) => item.code === UNCLASSIFIED);
   const legend = [...items.filter((item) => item.code !== UNCLASSIFIED), ...unclassified].map((item, index) => ({
     name: item.name,
+    icon: SECTOR_ICONS[item.code ?? ''],
     value: safeNumber(item.currentValue),
     sharePct: safeNumber(item.sharePct),
     color: item.code === UNCLASSIFIED
@@ -140,7 +143,9 @@ const ExposureDonut: React.FC<{ items: ExposureOverviewBucket[]; empty?: string 
       <ul className="idb-exposure-legend">
         {legend.map((item) => (
           <li key={item.name}>
-            <span className="idb-dot" style={{ background: item.color }} />
+            {item.icon
+              ? <span className="idb-legend-icon" style={{ color: item.color }}><Icon name={item.icon} /></span>
+              : <span className="idb-dot" style={{ background: item.color }} />}
             <span className="idb-legend-name">{item.name}</span>
             <strong>{item.sharePct.toFixed(1)}%</strong>
           </li>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useInvestmentCatalog } from '../hooks/useInvestmentCatalog';
 import {
   getInvestmentTypeVisual,
@@ -8,6 +8,7 @@ import {
 } from '../constants/visualConfig';
 import type { AssetClass, CatalogOption, ExposureSuggestion, InvestmentInstrument, InvestmentInstrumentExposure, InvestmentPlatform, InvestmentType, PriceQuotePreview } from '../types/investments';
 import { Icon } from './Icon';
+import { ExposureBreakdown } from './ExposureBreakdown';
 import './investment-catalog.css';
 import { InvestmentTypeFilter } from './InvestmentTypeFilter';
 
@@ -70,6 +71,15 @@ const ASSET_CLASSES: Array<{ code: AssetClass; name: string }> = [
   { code: 'OTHER', name: 'Otros' },
 ];
 
+const EXPOSURE_DIMENSIONS: Array<{ value: InvestmentInstrumentExposure['dimension']; label: string }> = [
+  { value: 'SECTOR', label: 'Sector' },
+  { value: 'REGION', label: 'Región' },
+  { value: 'COUNTRY', label: 'País' },
+  { value: 'INDUSTRY', label: 'Industria' },
+  { value: 'MARKET_REGIME', label: 'Mercado' },
+  { value: 'ASSET_CLASS', label: 'Tipo de activo' },
+];
+
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface Props {
@@ -122,6 +132,8 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
   // ── shared modal state ────────────────────────────────────────────────────
   const [showForm, setShowForm]           = useState(false);
   const [showExposureModal, setShowExposureModal] = useState(false);
+  const [exposureEditMode, setExposureEditMode] = useState(false);
+  const exposureFormRef = useRef<HTMLFormElement>(null);
   const [editingId, setEditingId]         = useState<number | null>(null);
   const [submitting, setSubmitting]       = useState(false);
   const [formError, setFormError]         = useState<string | null>(null);
@@ -323,7 +335,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
         setExposureMode(loadedExposures.length > 0 ? 'COMPOUND' : 'UNIQUE');
       } catch (err: unknown) {
         const eRes = err as { response?: { data?: { message?: string } }; message?: string };
-        setExposureError(eRes?.response?.data?.message || eRes?.message || 'Error loading exposures');
+        setExposureError(eRes?.response?.data?.message || eRes?.message || 'No se pudo cargar la exposición');
         setExposureMode('UNIQUE');
       }
     } else {
@@ -484,10 +496,13 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
     }
   }, [countries, exposureForm.dimension, industries, marketRegimes, regions, sectors]);
 
-  const exposureTotalWeight = useMemo(
-    () => instrumentExposures.reduce((sum, item) => sum + Number(item.weightPct || 0), 0),
-    [instrumentExposures],
-  );
+  // Typing is the exception: the form only shows when asked for, or when there is nothing to read yet
+  const exposureFormVisible = exposureEditMode || instrumentExposures.length === 0;
+
+  // The row being edited may be far below the form
+  useEffect(() => {
+    if (exposureEditingId != null) exposureFormRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [exposureEditingId]);
 
   const submitExposure = async () => {
     if (!editingId) return;
@@ -509,7 +524,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
       resetExposureForm();
     } catch (err: unknown) {
       const eRes = err as { response?: { data?: { message?: string } }; message?: string };
-      setExposureError(eRes?.response?.data?.message || eRes?.message || 'Error saving exposure');
+      setExposureError(eRes?.response?.data?.message || eRes?.message || 'No se pudo guardar la exposición');
     } finally {
       setExposureSubmitting(false);
     }
@@ -538,7 +553,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
       if (exposureEditingId === item.id) resetExposureForm();
     } catch (err: unknown) {
       const eRes = err as { response?: { data?: { message?: string } }; message?: string };
-      setExposureError(eRes?.response?.data?.message || eRes?.message || 'Error deleting exposure');
+      setExposureError(eRes?.response?.data?.message || eRes?.message || 'No se pudo borrar la exposición');
     }
   };
 
@@ -549,8 +564,9 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
       await loadInstrumentExposures(editingId);
     } catch (err: unknown) {
       const eRes = err as { response?: { data?: { message?: string } }; message?: string };
-      setExposureError(eRes?.response?.data?.message || eRes?.message || 'Error loading exposures');
+      setExposureError(eRes?.response?.data?.message || eRes?.message || 'No se pudo cargar la exposición');
     }
+    setExposureEditMode(false);
     setShowExposureModal(true);
   };
 
@@ -1320,7 +1336,7 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
                   <div className="ict-exposure-summary-row__text">
                     <strong>Compound exposure enabled</strong>
                     {editingId
-                      ? <span>{instrumentExposures.length} entries • total {exposureTotalWeight.toFixed(2)}%</span>
+                      ? <span>{instrumentExposures.length} entries</span>
                       : <span>Save the instrument first to configure compound exposure.</span>}
                   </div>
                   <button
@@ -1346,101 +1362,107 @@ export const InvestmentCatalogTable: React.FC<Props> = ({ token, onUnauthorized 
       )}
 
       {showExposureModal && showForm && section === 'instruments' && supportsExposureEditing && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ict-exposure-title">
           <div className="modal ict-exposure-modal">
             <div className="modal-header">
-              <h4>Compound exposure editor</h4>
-              <button className="modal-close" type="button" onClick={() => setShowExposureModal(false)}><Icon name="close" /></button>
+              <div className="ict-exposure-title">
+                <h4 id="ict-exposure-title">Exposición</h4>
+                <span>{instruments.find(item => item.id === editingId)?.name}</span>
+              </div>
+              <div className="ict-exposure-header-actions">
+                {instrumentExposures.length > 0 && (
+                  <button
+                    className="at-btn-secondary"
+                    type="button"
+                    aria-pressed={exposureEditMode}
+                    onClick={() => { resetExposureForm(); setExposureEditMode(!exposureEditMode); }}
+                  >
+                    <Icon name={exposureEditMode ? 'check' : 'edit'} /> {exposureEditMode ? 'Listo' : 'Editar a mano'}
+                  </button>
+                )}
+                <button className="modal-close" type="button" aria-label="Cerrar" onClick={() => setShowExposureModal(false)}><Icon name="close" /></button>
+              </div>
             </div>
-            <form
-              className="modal-body"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void submitExposure();
-              }}
-            >
-              <div className="ict-exposure-form-grid">
-                <div className="modal-row">
-                  <label>Dimension</label>
-                  <select
-                    className="modal-select"
-                    value={exposureForm.dimension}
-                    onChange={e => onExposureChange('dimension', e.target.value)}
-                  >
-                    <option value="SECTOR">Sector</option>
-                    <option value="REGION">Region</option>
-                    <option value="COUNTRY">Country</option>
-                    <option value="INDUSTRY">Industry</option>
-                    <option value="MARKET_REGIME">Market regime</option>
-                    <option value="ASSET_CLASS">Asset class</option>
-                  </select>
-                </div>
-                <div className="modal-row">
-                  <label>{exposureForm.dimension === 'COUNTRY' ? 'Country' : exposureForm.dimension === 'REGION' ? 'Region' : exposureForm.dimension === 'SECTOR' ? 'Sector' : exposureForm.dimension === 'INDUSTRY' ? 'Industry' : exposureForm.dimension === 'ASSET_CLASS' ? 'Asset class' : 'Market regime'}</label>
-                  <select
-                    className="modal-select"
-                    value={exposureForm.dimension === 'ASSET_CLASS' ? exposureForm.assetClass : exposureForm.dimension === 'COUNTRY' ? exposureForm.countryId : exposureForm.dimension === 'REGION' ? exposureForm.regionId : exposureForm.dimension === 'SECTOR' ? exposureForm.sectorId : exposureForm.dimension === 'INDUSTRY' ? exposureForm.industryId : exposureForm.marketRegimeId}
-                    onChange={e => {
-                      const next = e.target.value;
-                      setExposureForm(current => ({
-                        ...current,
-                        countryId: exposureForm.dimension === 'COUNTRY' ? next : '',
-                        regionId: exposureForm.dimension === 'REGION' ? next : '',
-                        sectorId: exposureForm.dimension === 'SECTOR' ? next : '',
-                        industryId: exposureForm.dimension === 'INDUSTRY' ? next : '',
-                        marketRegimeId: exposureForm.dimension === 'MARKET_REGIME' ? next : '',
-                        assetClass: exposureForm.dimension === 'ASSET_CLASS' ? next : '',
-                      }));
-                    }}
-                  >
-                    <option value="">-- Select bucket --</option>
-                    {exposureForm.dimension === 'ASSET_CLASS' && ASSET_CLASSES.map(option => (
-                      <option key={option.code} value={option.code}>{option.name}</option>
-                    ))}
-                    {selectedExposureOptions.map(option => (
-                      <option key={option.id} value={option.id}>{option.name} ({option.code})</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="modal-row">
-                  <label>Weight %</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="0.01"
-                    value={exposureForm.weightPct}
-                    onChange={e => onExposureChange('weightPct', e.target.value)}
-                    placeholder="e.g. 12.5"
-                  />
-                </div>
-              </div>
+            <div className="modal-body">
+              {exposureFormVisible && (
+                <form
+                  ref={exposureFormRef}
+                  className="ict-exposure-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void submitExposure();
+                  }}
+                >
+                  <div className="ict-exposure-form-grid">
+                    <div className="modal-row">
+                      <label htmlFor="ict-exposure-dimension">Dimensión</label>
+                      <select
+                        id="ict-exposure-dimension"
+                        className="modal-select"
+                        value={exposureForm.dimension}
+                        onChange={e => onExposureChange('dimension', e.target.value)}
+                      >
+                        {EXPOSURE_DIMENSIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+                      </select>
+                    </div>
+                    <div className="modal-row">
+                      <label htmlFor="ict-exposure-bucket">{EXPOSURE_DIMENSIONS.find(item => item.value === exposureForm.dimension)?.label}</label>
+                      <select
+                        id="ict-exposure-bucket"
+                        className="modal-select"
+                        value={exposureForm.dimension === 'ASSET_CLASS' ? exposureForm.assetClass : exposureForm.dimension === 'COUNTRY' ? exposureForm.countryId : exposureForm.dimension === 'REGION' ? exposureForm.regionId : exposureForm.dimension === 'SECTOR' ? exposureForm.sectorId : exposureForm.dimension === 'INDUSTRY' ? exposureForm.industryId : exposureForm.marketRegimeId}
+                        onChange={e => {
+                          const next = e.target.value;
+                          setExposureForm(current => ({
+                            ...current,
+                            countryId: exposureForm.dimension === 'COUNTRY' ? next : '',
+                            regionId: exposureForm.dimension === 'REGION' ? next : '',
+                            sectorId: exposureForm.dimension === 'SECTOR' ? next : '',
+                            industryId: exposureForm.dimension === 'INDUSTRY' ? next : '',
+                            marketRegimeId: exposureForm.dimension === 'MARKET_REGIME' ? next : '',
+                            assetClass: exposureForm.dimension === 'ASSET_CLASS' ? next : '',
+                          }));
+                        }}
+                      >
+                        <option value="">-- Elige --</option>
+                        {exposureForm.dimension === 'ASSET_CLASS' && ASSET_CLASSES.map(option => (
+                          <option key={option.code} value={option.code}>{option.name}</option>
+                        ))}
+                        {selectedExposureOptions.map(option => (
+                          <option key={option.id} value={option.id}>{option.name} ({option.code})</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="modal-row">
+                      <label htmlFor="ict-exposure-weight">Peso %</label>
+                      <input
+                        id="ict-exposure-weight"
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        value={exposureForm.weightPct}
+                        onChange={e => onExposureChange('weightPct', e.target.value)}
+                        placeholder="p. ej. 12,5"
+                      />
+                    </div>
+                  </div>
 
-              <div className="modal-actions modal-actions--compact">
-                <button className="at-btn-secondary" type="button" onClick={resetExposureForm}>Clear</button>
-                <button className="at-btn-primary" type="submit" disabled={exposureSubmitting}>
-                  {exposureSubmitting ? 'Saving…' : exposureEditingId ? 'Update exposure' : 'Add exposure'}
-                </button>
-              </div>
+                  <div className="modal-actions modal-actions--compact">
+                    <button className="at-btn-secondary" type="button" onClick={resetExposureForm}>Limpiar</button>
+                    <button className="at-btn-primary" type="submit" disabled={exposureSubmitting}>
+                      {exposureSubmitting ? 'Guardando…' : exposureEditingId ? 'Guardar cambios' : 'Añadir'}
+                    </button>
+                  </div>
+                </form>
+              )}
 
               {exposureError && <div className="modal-error">{exposureError}</div>}
 
-              <div className="ict-exposure-list">
-                {instrumentExposures.length === 0 ? (
-                  <div className="ict-empty ict-empty--compact">No exposures added yet.</div>
-                ) : instrumentExposures.map(item => (
-                  <div key={item.id} className="ict-exposure-item">
-                    <span className="ict-exposure-item__label">{item.dimension}</span>
-                    <span className="ict-exposure-item__bucket">{item.bucketName ?? item.bucketCode ?? '—'}</span>
-                    <span className="ict-exposure-item__weight">{Number(item.weightPct).toFixed(2)}%</span>
-                    <div className="ict-actions">
-                      <button type="button" className="ict-btn-icon" onClick={() => editExposure(item)}><Icon name="edit" /></button>
-                      <button type="button" className="ict-btn-icon ict-btn-icon--danger" onClick={() => deleteExposure(item)}><Icon name="trash" /></button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </form>
+              {instrumentExposures.length === 0
+                ? <div className="ict-empty ict-empty--compact">Todavía no hay datos de exposición.</div>
+                : <ExposureBreakdown items={instrumentExposures} editable={exposureEditMode} onEdit={editExposure} onDelete={deleteExposure} />}
+            </div>
           </div>
         </div>
       )}

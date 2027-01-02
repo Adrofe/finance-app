@@ -671,6 +671,8 @@ public class InvestmentCatalogService {
             case ASSET_CLASS -> exposure.getAssetClass() == null ? null : toCatalogOption(exposure.getAssetClass());
         };
 
+        bucket = underItsUsualName(exposure.getDimension(), bucket);
+
         return InvestmentInstrumentExposureDTO.builder()
                 .id(exposure.getId())
                 .instrumentId(exposure.getInstrument() == null ? null : exposure.getInstrument().getId())
@@ -685,6 +687,25 @@ public class InvestmentCatalogService {
                 .bucketName(bucket == null ? null : bucket.getName())
                 .weightPct(exposure.getWeightPct())
                 .build();
+    }
+
+    /** A catalog row may be called "Technology" or "Europe": it is shown under the name of its bucket. */
+    private CatalogOptionDTO underItsUsualName(InvestmentInstrumentExposure.Dimension dimension, CatalogOptionDTO row) {
+        List<ExposureTaxonomy.Bucket> buckets = switch (dimension) {
+            case REGION -> ExposureTaxonomy.REGIONS;
+            case SECTOR -> ExposureTaxonomy.SECTORS;
+            case MARKET_REGIME -> ExposureTaxonomy.MARKET_REGIMES;
+            case COUNTRY, INDUSTRY, ASSET_CLASS -> List.of();
+        };
+        if (row == null) {
+            return null;
+        }
+        // Only whole names: a row for the United States stays as it is, although it is part of North America
+        return buckets.stream()
+                .filter(bucket -> bucket.isCalled(row.getCode()) || bucket.isCalled(row.getName()))
+                .findFirst()
+                .map(bucket -> CatalogOptionDTO.builder().id(row.getId()).code(bucket.code()).name(bucket.name()).build())
+                .orElse(row);
     }
 
     private void validateInstrumentRequest(InvestmentInstrumentDTO request) {

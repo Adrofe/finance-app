@@ -234,6 +234,18 @@ class ExposureIntegrationTest {
         assertThat(rowsOf(gold)).containsExactly("ASSET_CLASS COMMODITY 100");
     }
 
+    @Test
+    void theRowsOfAnInstrumentAreShownUnderTheNameOfTheirBucket() {
+        InvestmentInstrument etf = instrument(etfType, "Euro Stoxx");
+        typedByHand(etf, Dimension.SECTOR, sector("Technology", "Technology"), "18");
+        typedByHand(etf, Dimension.REGION, region("Europe", "Europe"), "98");
+        typedByHand(etf, Dimension.REGION, region("ESTADOS_UNIDOS", "Estados Unidos"), "1");
+
+        assertThat(catalogService.getExposuresByInstrument(etf.getId()))
+                .extracting(item -> item.getBucketCode() + " " + item.getBucketName())
+                .containsExactlyInAnyOrder("TECHNOLOGY Tecnología", "EUROPE Europa", "ESTADOS_UNIDOS Estados Unidos");
+    }
+
     private List<String> slices(List<ExposureOverviewBucketDTO> buckets) {
         return buckets.stream().map(item -> item.getName() + " " + item.getCurrentValue() + " " + item.getSharePct()).toList();
     }

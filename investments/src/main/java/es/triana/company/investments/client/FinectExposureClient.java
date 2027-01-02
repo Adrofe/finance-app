@@ -2,6 +2,7 @@ package es.triana.company.investments.client;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -157,6 +158,7 @@ public class FinectExposureClient {
         }
         weights.values().removeIf(weight -> weight.signum() <= 0);
         foldLeftovers(weights);
+        capAtHundred(weights);
 
         return weights.entrySet().stream()
                 .map(entry -> InvestmentInstrumentExposureDTO.builder()
@@ -179,6 +181,14 @@ public class FinectExposureClient {
                     largest.setValue(largest.getValue().add(leftovers));
                     weights.values().removeIf(weight -> weight.compareTo(NEGLIGIBLE) < 0);
                 });
+    }
+
+    /** Short positions in cash leave the rest a few hundredths above the whole fund. */
+    private void capAtHundred(Map<AssetClass, BigDecimal> weights) {
+        BigDecimal total = weights.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (total.compareTo(HUNDRED) > 0) {
+            weights.replaceAll((assetClass, weight) -> weight.multiply(HUNDRED).divide(total, 4, RoundingMode.HALF_UP));
+        }
     }
 
     private BigDecimal netWeight(JsonNode values) {

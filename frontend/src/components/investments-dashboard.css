@@ -105,7 +105,7 @@
 
 .idb-legend li {
   display: grid;
-  grid-template-columns: 10px 1fr auto;
+  grid-template-columns: 18px 1fr auto;
   align-items: center;
   gap: 8px;
   padding: 8px 2px;
@@ -225,6 +225,14 @@
 .idb-exposure-card--assetClasses { grid-column: 1 / -1; }
 .idb-exposure-card--sectors { grid-column: 2; grid-row: 2 / span 2; }
 
+.idb-exposure-legend .idb-dot { justify-self: center; }
+
+.idb-legend-icon {
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+}
+
 .idb-exposure-card header span {
   color: var(--muted);
   font-size: var(--fs-sm);
@@ -265,7 +273,7 @@
 
 .idb-exposure-legend li {
   display: grid;
-  grid-template-columns: 10px 1fr auto;
+  grid-template-columns: 18px 1fr auto;
   align-items: center;
   gap: 8px;
   border: 1px solid var(--line);
